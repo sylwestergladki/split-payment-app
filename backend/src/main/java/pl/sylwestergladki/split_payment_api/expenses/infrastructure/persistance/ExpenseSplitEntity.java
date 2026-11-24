@@ -42,6 +42,10 @@ public class ExpenseSplitEntity {
         this.expenseId = expense.getId();
     }
 
+    public void updateAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
     public UUID getExpenseId() {
         return expenseId;
     }

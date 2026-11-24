@@ -10,6 +10,7 @@ import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class ExpensePersistenceAdapter implements ExpenseRepository {
@@ -24,7 +25,27 @@ public class ExpensePersistenceAdapter implements ExpenseRepository {
 
     @Override
     public Expense save(Expense expense) {
-        ExpenseEntity entity = toEntity(expense);
+        ExpenseEntity entity = repository.findById(expense.id().value())
+                .map(existing -> {
+                    existing.update(
+                            expense.description(),
+                            expense.amount().amount(),
+                            expense.paidBy().value()
+                    );
+
+                    List<ExpenseSplitEntity> newSplits =
+                            expense.splits().stream()
+                                    .map(split -> new ExpenseSplitEntity(
+                                            split.userId().value(),
+                                            split.amount().amount()
+                                    ))
+                                    .toList();
+
+                    existing.replaceSplits(newSplits);
+
+                    return existing;
+                })
+                .orElseGet(() -> toEntity(expense));
 
         ExpenseEntity savedEntity = repository.save(entity);
 
@@ -37,6 +58,17 @@ public class ExpensePersistenceAdapter implements ExpenseRepository {
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Optional<Expense> findById(ExpenseId expenseId) {
+        return repository.findById(expenseId.value())
+                .map(this::toDomain);
+    }
+
+    @Override
+    public void deleteById(ExpenseId expenseId) {
+        repository.deleteById(expenseId.value());
     }
 
     private ExpenseEntity toEntity(Expense expense) {

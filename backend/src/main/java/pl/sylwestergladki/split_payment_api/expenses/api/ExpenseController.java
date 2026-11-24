@@ -8,8 +8,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import pl.sylwestergladki.split_payment_api.expenses.application.CreateExpenseUseCase;
+import pl.sylwestergladki.split_payment_api.expenses.application.DeleteExpenseUseCase;
 import pl.sylwestergladki.split_payment_api.expenses.application.GetGroupExpensesUseCase;
+import pl.sylwestergladki.split_payment_api.expenses.application.UpdateExpenseUseCase;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
+import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
@@ -26,14 +29,18 @@ public class ExpenseController {
     private final CreateExpenseUseCase createExpenseUseCase;
     private final FindUserIdByKeycloakSubjectUseCase findUserIdUseCase;
     private final GetGroupExpensesUseCase getGroupExpensesUseCase;
+    private final UpdateExpenseUseCase updateExpenseUseCase;
+    private final DeleteExpenseUseCase deleteExpenseUseCase;
 
     public ExpenseController(
             CreateExpenseUseCase createExpenseUseCase,
-            FindUserIdByKeycloakSubjectUseCase findUserIdUseCase, GetGroupExpensesUseCase getGroupExpensesUseCase
+            FindUserIdByKeycloakSubjectUseCase findUserIdUseCase, GetGroupExpensesUseCase getGroupExpensesUseCase, UpdateExpenseUseCase updateExpenseUseCase, DeleteExpenseUseCase deleteExpenseUseCase
     ) {
         this.createExpenseUseCase = createExpenseUseCase;
         this.findUserIdUseCase = findUserIdUseCase;
         this.getGroupExpensesUseCase = getGroupExpensesUseCase;
+        this.updateExpenseUseCase = updateExpenseUseCase;
+        this.deleteExpenseUseCase = deleteExpenseUseCase;
     }
 
     @PostMapping
@@ -73,6 +80,46 @@ public class ExpenseController {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @PutMapping("/{expenseId}")
+    public ExpenseResponse updateExpense(
+            @PathVariable UUID groupId,
+            @PathVariable UUID expenseId,
+            @Valid @RequestBody UpdateExpenseRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        UserId requestedBy = findUserIdUseCase.execute(jwt.getSubject());
+
+        Expense expense = updateExpenseUseCase.execute(
+                new GroupId(groupId),
+                new ExpenseId(expenseId),
+                request.description(),
+                new Money(request.amount()),
+                new UserId(request.paidBy()),
+                request.participants().stream()
+                        .map(UserId::new)
+                        .toList(),
+                requestedBy
+        );
+
+        return toResponse(expense);
+    }
+
+    @DeleteMapping("/{expenseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExpense(
+            @PathVariable UUID groupId,
+            @PathVariable UUID expenseId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        UserId requestedBy = findUserIdUseCase.execute(jwt.getSubject());
+
+        deleteExpenseUseCase.execute(
+                new GroupId(groupId),
+                new ExpenseId(expenseId),
+                requestedBy
+        );
     }
 
     private ExpenseResponse toResponse(Expense expense) {

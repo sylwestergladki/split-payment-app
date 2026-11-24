@@ -18,7 +18,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/splitpayment}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/split-payment}
 
   jpa:
     hibernate:

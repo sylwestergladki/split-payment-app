@@ -101,6 +101,31 @@ public class Expense {
         );
     }
 
+    public Expense update(
+            String description,
+            Money amount,
+            UserId paidBy,
+            List<UserId> participants
+    ) {
+        Expense updated = Expense.create(
+                this.groupId,
+                description,
+                amount,
+                paidBy,
+                participants
+        );
+
+        return new Expense(
+                this.id,
+                this.groupId,
+                updated.description(),
+                updated.amount(),
+                updated.paidBy(),
+                updated.splits(),
+                this.createdAt
+        );
+    }
+
     private static List<ExpenseSplit> splitEqually(
             Money amount,
             List<UserId> participants

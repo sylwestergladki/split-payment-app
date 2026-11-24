@@ -6,7 +6,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "expenses")
@@ -62,6 +65,44 @@ public class ExpenseEntity {
         split.setExpense(this);
     }
 
+    public void update(
+            String description,
+            BigDecimal amount,
+            UUID paidBy
+    ) {
+        this.description = description;
+        this.amount = amount;
+        this.paidBy = paidBy;
+    }
+
+    public void replaceSplits(List<ExpenseSplitEntity> newSplits) {
+        Map<UUID, ExpenseSplitEntity> existingByUserId =
+                this.splits.stream()
+                        .collect(Collectors.toMap(
+                                ExpenseSplitEntity::getUserId,
+                                Function.identity()
+                        ));
+
+        var newUserIds = newSplits.stream()
+                .map(ExpenseSplitEntity::getUserId)
+                .collect(Collectors.toSet());
+
+        this.splits.removeIf(
+                split -> !newUserIds.contains(split.getUserId())
+        );
+
+        for (ExpenseSplitEntity newSplit : newSplits) {
+            ExpenseSplitEntity existing =
+                    existingByUserId.get(newSplit.getUserId());
+
+            if (existing != null) {
+                existing.updateAmount(newSplit.getAmount());
+            } else {
+                addSplit(newSplit);
+            }
+        }
+    }
+
     public UUID getId() {
         return id;
     }
@@ -89,4 +130,5 @@ public class ExpenseEntity {
     public List<ExpenseSplitEntity> getSplits() {
         return splits;
     }
+
 }
