@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { keycloak } from "@/auth/keycloak";
-import { GroupsList } from "@/components/GroupsList";
-import { GroupDetails } from "@/components/GroupDetails";
+import { GroupsList } from "@/features/groups/components/GroupsList";
+import { GroupDetails } from "@/features/groups/components/GroupDetails";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
+import { ExpenseAiChat } from "@/features/expense-ai/components/ExpenseAiChat";
 
 function App() {
   const { t } = useTranslation();
@@ -65,6 +66,8 @@ function App() {
               {t("app.name")}
             </div>
 
+            
+
             <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
               {t("app.title")}
               <span className="block bg-gradient-to-r from-teal-300 to-violet-400 bg-clip-text text-transparent">
@@ -75,6 +78,8 @@ function App() {
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-400">
               {t("app.description")}
             </p>
+
+            <ExpenseAiChat />
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button
@@ -156,6 +161,9 @@ function App() {
         <p className="mt-6 text-center text-xs text-slate-500">
           {t("app.footer")}
         </p>
+
+        
+
       </main>
     </div>
   );

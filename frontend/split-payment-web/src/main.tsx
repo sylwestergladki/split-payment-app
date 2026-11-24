@@ -4,7 +4,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { keycloak } from "./auth/keycloak";
-import { getCurrentUser } from "./api/userApi";
+import { getCurrentUser } from "./features/users/api/userApi";
 import "@/i18n";
 
 async function bootstrap() {

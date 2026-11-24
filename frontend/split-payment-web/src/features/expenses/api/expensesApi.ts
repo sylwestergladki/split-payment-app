@@ -43,3 +43,36 @@ export function createExpense(
     }
   );
 }
+
+export interface UpdateExpenseRequest {
+  description: string;
+  amount: number;
+  paidBy: string;
+  participants: string[];
+}
+
+export function updateExpense(
+  groupId: string,
+  expenseId: string,
+  data: UpdateExpenseRequest
+): Promise<Expense> {
+  return apiClient<Expense>(
+    `/groups/${groupId}/expenses/${expenseId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }
+  );
+}
+
+export function deleteExpense(
+  groupId: string,
+  expenseId: string
+): Promise<void> {
+  return apiClient<void>(
+    `/groups/${groupId}/expenses/${expenseId}`,
+    {
+      method: "DELETE",
+    }
+  );
+}

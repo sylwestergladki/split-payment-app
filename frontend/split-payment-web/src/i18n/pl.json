@@ -80,5 +80,14 @@
     "cancel": "Anuluj",
     "unknownUser": "Nieznany użytkownik",
     "user": "Użytkownik"
-  }
+  },
+  "members": {
+  "add": "Dodaj członka",
+  "addTitle": "Dodaj członka grupy",
+  "addDescription": "Podaj identyfikator UUID użytkownika, którego chcesz dodać do grupy.",
+  "userId": "Identyfikator użytkownika (UUID)",
+  "adding": "Dodawanie...",
+  "invalidUserId": "Podaj poprawny identyfikator UUID.",
+  "addError": "Nie udało się dodać użytkownika do grupy."
+}
 }

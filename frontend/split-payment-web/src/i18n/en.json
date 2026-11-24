@@ -80,5 +80,14 @@
     "cancel": "Cancel",
     "unknownUser": "Unknown user",
     "user": "User"
-  }
+  },
+  "members": {
+  "add": "Add member",
+  "addTitle": "Add group member",
+  "addDescription": "Enter the UUID of the user you want to add to the group.",
+  "userId": "User ID (UUID)",
+  "adding": "Adding...",
+  "invalidUserId": "Enter a valid UUID.",
+  "addError": "Failed to add the user to the group."
+}
 }

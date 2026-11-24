@@ -1,7 +1,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { createGroup, type Group } from "@/api/groupsApi";
+import { createGroup, type Group } from "@/features/groups/api/groupsApi";
 import { Button } from "@/components/ui/button";
 
 interface CreateGroupFormProps {

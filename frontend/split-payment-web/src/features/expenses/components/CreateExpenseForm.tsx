@@ -1,8 +1,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { createExpense, type Expense } from "@/api/expensesApi";
-import type { Group } from "@/api/groupsApi";
+import { createExpense, type Expense } from "@/features/expenses/api/expensesApi";
+import type { Group } from "@/features/groups/api/groupsApi";
 import { Button } from "@/components/ui/button";
 
 interface CreateExpenseFormProps {
