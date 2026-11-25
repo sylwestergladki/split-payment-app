@@ -1,6 +1,9 @@
 package pl.sylwestergladki.split_payment_api.expenses.domain.model;
 
 import org.junit.jupiter.api.Test;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.SettlementId;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 

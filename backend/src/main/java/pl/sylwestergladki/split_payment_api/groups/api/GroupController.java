@@ -6,7 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pl.sylwestergladki.split_payment_api.groups.application.CreateGroupUseCase;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.application.GetGroupDetailsUseCase;
 import pl.sylwestergladki.split_payment_api.groups.application.GetUserGroupsUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;

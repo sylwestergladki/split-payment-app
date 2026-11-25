@@ -15,8 +15,8 @@ import pl.sylwestergladki.split_payment_api.expenses.application.GetGroupExpense
 import pl.sylwestergladki.split_payment_api.expenses.application.UpdateExpenseUseCase;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.groups.domain.exception.GroupNotFoundException;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;

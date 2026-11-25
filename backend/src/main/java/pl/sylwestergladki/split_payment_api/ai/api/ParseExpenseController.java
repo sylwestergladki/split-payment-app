@@ -6,10 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pl.sylwestergladki.split_payment_api.ai.application.ParseExpenseUseCase;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
-import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
-
-import java.util.UUID;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 
 @RestController
 @RequestMapping("/api/expenses/parse")

@@ -11,7 +11,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 

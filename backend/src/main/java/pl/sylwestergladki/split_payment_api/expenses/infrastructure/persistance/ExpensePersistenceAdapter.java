@@ -4,7 +4,7 @@ import org.springframework.stereotype.Repository;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseSplit;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.expenses.domain.repository.ExpenseRepository;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;

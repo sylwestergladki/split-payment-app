@@ -7,7 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.expenses.domain.repository.ExpenseRepository;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 

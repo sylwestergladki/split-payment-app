@@ -4,7 +4,7 @@ package pl.sylwestergladki.split_payment_api.expenses.application;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.expenses.domain.repository.ExpenseRepository;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;

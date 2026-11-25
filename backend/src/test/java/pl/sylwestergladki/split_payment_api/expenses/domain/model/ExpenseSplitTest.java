@@ -1,6 +1,7 @@
 package pl.sylwestergladki.split_payment_api.expenses.domain.model;
 
 import org.junit.jupiter.api.Test;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 
 import java.util.UUID;

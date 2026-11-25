@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import pl.sylwestergladki.split_payment_api.ai.application.ParseExpenseUseCase;
 import pl.sylwestergladki.split_payment_api.ai.application.model.ResolvedExpense;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.security.SecurityConfig;

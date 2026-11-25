@@ -10,7 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.sylwestergladki.split_payment_api.groups.application.CreateGroupUseCase;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.application.GetGroupDetailsUseCase;
 import pl.sylwestergladki.split_payment_api.groups.application.GetUserGroupsUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;

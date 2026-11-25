@@ -9,11 +9,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.sylwestergladki.split_payment_api.expenses.application.GetGroupSettlementsUseCase;
-import pl.sylwestergladki.split_payment_api.expenses.application.RecordSettlementUseCase;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Money;
-import pl.sylwestergladki.split_payment_api.expenses.domain.model.Settlement;
-import pl.sylwestergladki.split_payment_api.groups.application.FindUserIdByKeycloakSubjectUseCase;
+import pl.sylwestergladki.split_payment_api.settlements.api.SettlementController;
+import pl.sylwestergladki.split_payment_api.settlements.application.GetGroupSettlementsUseCase;
+import pl.sylwestergladki.split_payment_api.settlements.application.RecordSettlementUseCase;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.security.SecurityConfig;
