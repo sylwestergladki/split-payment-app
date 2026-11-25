@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -16,8 +15,10 @@ import {
 import type { Group } from "@/features/groups/api/groupsApi";
 import {
   getGroupBalances,
+  getGroupSettlementSuggestions,
   recordSettlement,
   type MemberBalance,
+  type SettlementSuggestion,
 } from "@/features/balances/api/balancesApi";
 import {
   getCurrentUser,
@@ -30,72 +31,6 @@ interface GroupBalancesProps {
   refreshKey: number;
 }
 
-interface SuggestedSettlement {
-  fromUserId: string;
-  toUserId: string;
-  amountCents: number;
-}
-
-function calculateSuggestions(
-  balances: MemberBalance[]
-): SuggestedSettlement[] {
-  const debtors = balances
-    .map((item) => ({
-      userId: item.userId,
-      cents: Math.max(
-        0,
-        -Math.round(item.balance * 100)
-      ),
-    }))
-    .filter((item) => item.cents > 0)
-    .sort((a, b) => b.cents - a.cents);
-
-  const creditors = balances
-    .map((item) => ({
-      userId: item.userId,
-      cents: Math.max(
-        0,
-        Math.round(item.balance * 100)
-      ),
-    }))
-    .filter((item) => item.cents > 0)
-    .sort((a, b) => b.cents - a.cents);
-
-  const suggestions: SuggestedSettlement[] = [];
-
-  let debtorIndex = 0;
-  let creditorIndex = 0;
-
-  while (
-    debtorIndex < debtors.length &&
-    creditorIndex < creditors.length
-  ) {
-    const debtor = debtors[debtorIndex];
-    const creditor = creditors[creditorIndex];
-
-    const amountCents = Math.min(
-      debtor.cents,
-      creditor.cents
-    );
-
-    if (amountCents > 0) {
-      suggestions.push({
-        fromUserId: debtor.userId,
-        toUserId: creditor.userId,
-        amountCents,
-      });
-    }
-
-    debtor.cents -= amountCents;
-    creditor.cents -= amountCents;
-
-    if (debtor.cents === 0) debtorIndex++;
-    if (creditor.cents === 0) creditorIndex++;
-  }
-
-  return suggestions;
-}
-
 export function GroupBalances({
   group,
   refreshKey,
@@ -104,6 +39,8 @@ export function GroupBalances({
 
   const [balances, setBalances] =
     useState<MemberBalance[]>([]);
+  const [suggestions, setSuggestions] =
+    useState<SettlementSuggestion[]>([]);
   const [currentUser, setCurrentUser] =
     useState<CurrentUser | null>(null);
 
@@ -155,8 +92,9 @@ export function GroupBalances({
       setError(null);
 
       try {
-        const [balanceData, user] = await Promise.all([
+        const [balanceData, suggestionData, user] = await Promise.all([
           getGroupBalances(group.id),
+          getGroupSettlementSuggestions(group.id),
           getCurrentUser(),
         ]);
 
@@ -167,6 +105,7 @@ export function GroupBalances({
         }
 
         setBalances(balanceData);
+        setSuggestions(suggestionData);
         setCurrentUser(user);
         setHasLoaded(true);
       } catch (err) {
@@ -187,6 +126,7 @@ export function GroupBalances({
 
   useEffect(() => {
     setBalances([]);
+    setSuggestions([]);
     setCurrentUser(null);
     setHasLoaded(false);
     setSuccess(null);
@@ -198,11 +138,6 @@ export function GroupBalances({
     };
   }, [loadBalances]);
 
-  const suggestions = useMemo(
-    () => calculateSuggestions(balances),
-    [balances]
-  );
-
   const myBalance = balances.find(
     (item) => item.userId === currentUser?.id
   )?.balance ?? 0;
@@ -210,7 +145,7 @@ export function GroupBalances({
   const myBalanceCents = Math.round(myBalance * 100);
 
   async function handleSettle(
-    suggestion: SuggestedSettlement
+    suggestion: SettlementSuggestion
   ) {
     if (
       !currentUser ||
@@ -223,7 +158,7 @@ export function GroupBalances({
       return;
     }
 
-    const amount = suggestion.amountCents / 100;
+    const amount = suggestion.amount;
     const recipient = getUserName(suggestion.toUserId);
 
     const confirmed = window.confirm(
@@ -440,7 +375,7 @@ export function GroupBalances({
 
                       <span className="font-semibold text-teal-300">
                         {formatAmount(
-                          suggestion.amountCents / 100
+                          suggestion.amount
                         )}
                       </span>
                     </div>

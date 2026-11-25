@@ -52,3 +52,17 @@ export async function recordSettlement(
     }
   );
 }
+
+export interface SettlementSuggestion {
+  fromUserId: string;
+  toUserId: string;
+  amount: number;
+}
+
+export async function getGroupSettlementSuggestions(
+  groupId: string,
+): Promise<SettlementSuggestion[]> {
+  return apiClient<SettlementSuggestion[]>(
+    `/groups/${groupId}/settlements/suggestions`,
+  );
+}
