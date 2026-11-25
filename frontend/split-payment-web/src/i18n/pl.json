@@ -89,5 +89,51 @@
   "adding": "Dodawanie...",
   "invalidUserId": "Podaj poprawny identyfikator UUID.",
   "addError": "Nie udało się dodać użytkownika do grupy."
-}
+  },
+  "expenseAi": {
+  "title": "Cześć! Jakie wydatki dziś dodajemy?",
+  "subtitle": "Opisz wydatek własnymi słowami. Rozpoznam grupę, kwotę i uczestników, a przed zapisaniem poproszę Cię o potwierdzenie.",
+  "examples": [
+    "Zapłaciłem za obiad 150 zł za mnie i Czarka w grupie Italia",
+    "Zapłaciłem 80 zł za zakupy dla mnie i Ani w grupie Mieszkanie"
+  ],
+  "analyzing": "Analizuję wydatek...",
+  "recognized": "Rozpoznałem wydatek",
+  "description": "Opis",
+  "amount": "Kwota",
+  "groupId": "Grupa ID",
+  "payerId": "Płatnik ID",
+  "participants": "Uczestnicy",
+  "confirmation": "Czy chcesz zapisać ten wydatek?",
+  "saving": "Zapisuję...",
+  "approve": "Tak, zatwierdź",
+  "cancel": "Nie, anuluj",
+  "cancelled": "Anulowano. Wydatek nie został zapisany.",
+  "saved": "Wydatek \"{{description}}\" na kwotę {{amount}} {{currency}} został zapisany!",
+  "parseError": "Nie udało się rozpoznać wydatku.",
+  "saveError": "Nie udało się zapisać wydatku.",
+  "placeholder": "Opisz swój wydatek...",
+  "keyboardHint": "Enter — wyślij · Shift+Enter — nowa linia",
+  "send": "Wyślij wiadomość",
+  "disclaimer": "AI może się pomylić. Sprawdź dane przed zatwierdzeniem."
+  },
+  "balances": {
+  "title": "Rozliczenia grupy",
+  "loading": "Ładowanie sald...",
+  "refresh": "Odśwież saldo",
+  "refreshing": "Aktualizowanie sald...",
+  "toPay": "Do oddania",
+  "toReceive": "Do otrzymania",
+  "memberBalances": "Salda uczestników",
+  "you": "Ty",
+  "unknownUser": "Nieznany użytkownik",
+  "suggestedSettlements": "Sugerowane rozliczenia",
+  "allSettled": "Wszyscy są rozliczeni!",
+  "settle": "Rozlicz",
+  "saving": "Zapisywanie...",
+  "confirmSettlement": "Potwierdzasz przekazanie {{amount}} użytkownikowi {{recipient}}?",
+  "settlementSuccess": "Rozliczenie zostało zapisane.",
+  "loadError": "Nie udało się pobrać sald grupy.",
+  "settlementError": "Nie udało się potwierdzić operacji. Sprawdź historię spłat przed ponowną próbą."
+  }
 }

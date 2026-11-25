@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -101,7 +100,7 @@ export function GroupBalances({
   group,
   refreshKey,
 }: GroupBalancesProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [balances, setBalances] =
     useState<MemberBalance[]>([]);
@@ -126,6 +125,8 @@ export function GroupBalances({
 
   const formatAmount = (amount: number) =>
     amount.toLocaleString(locale, {
+      style: "currency",
+      currency: "PLN",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -133,7 +134,7 @@ export function GroupBalances({
   const getUserName = (userId: string) =>
     group.members.find(
       (member) => member.userId === userId
-    )?.displayName ?? "Nieznany użytkownik";
+    )?.displayName ?? t("balances.unknownUser");
 
   const loadBalances = useCallback(
     async (initial = false) => {
@@ -172,7 +173,7 @@ export function GroupBalances({
         console.error("Błąd pobierania sald:", err);
 
         if (requestId === requestIdRef.current) {
-          setError("Nie udało się pobrać sald grupy.");
+          setError("balances.loadError");
         }
       } finally {
         if (requestId === requestIdRef.current) {
@@ -226,7 +227,7 @@ export function GroupBalances({
     const recipient = getUserName(suggestion.toUserId);
 
     const confirmed = window.confirm(
-      `Potwierdzasz przekazanie ${formatAmount(amount)} zł użytkownikowi ${recipient}?`
+      t("balances.confirmSettlement", { amount: formatAmount(amount), recipient })
     );
 
     if (!confirmed) return;
@@ -247,13 +248,13 @@ export function GroupBalances({
         amount
       );
 
-      setSuccess("Rozliczenie zostało zapisane.");
+      setSuccess("balances.settlementSuccess");
       await loadBalances();
     } catch (err) {
       console.error("Błąd zapisywania rozliczenia:", err);
 
       setError(
-        "Nie udało się potwierdzić operacji. Sprawdź historię spłat przed ponowną próbą."
+        "balances.settlementError"
       );
     } finally {
       settlingRef.current = false;
@@ -264,7 +265,7 @@ export function GroupBalances({
   if (loading && !hasLoaded) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/5 p-5 text-slate-400">
-        Ładowanie sald...
+        {t("balances.loading")}
       </div>
     );
   }
@@ -276,7 +277,7 @@ export function GroupBalances({
           <Wallet className="h-5 w-5 text-teal-300" />
 
           <h3 className="text-xl font-semibold text-white">
-            Rozliczenia grupy
+            {t("balances.title")}
           </h3>
         </div>
 
@@ -297,25 +298,25 @@ export function GroupBalances({
               refreshing ? "animate-spin" : ""
             }`}
           />
-          Odśwież saldo
+          {t("balances.refresh")}
         </Button>
       </div>
 
       {error && (
         <p role="alert" className="text-sm text-red-400">
-          {error}
+          {t(error)}
         </p>
       )}
 
       {success && (
         <p role="status" className="text-sm text-teal-300">
-          {success}
+          {t(success)}
         </p>
       )}
 
       {refreshing && (
         <p className="text-xs text-slate-400">
-          Aktualizowanie sald...
+          {t("balances.refreshing")}
         </p>
       )}
 
@@ -325,27 +326,25 @@ export function GroupBalances({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
                 <p className="text-sm text-slate-400">
-                  Do oddania
+                  {t("balances.toPay")}
                 </p>
 
                 <p className="mt-2 text-2xl font-bold text-rose-300">
                   {formatAmount(
                     Math.max(0, -myBalanceCents) / 100
-                  )}{" "}
-                  zł
+                  )}
                 </p>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
                 <p className="text-sm text-slate-400">
-                  Do otrzymania
+                  {t("balances.toReceive")}
                 </p>
 
                 <p className="mt-2 text-2xl font-bold text-teal-300">
                   {formatAmount(
                     Math.max(0, myBalanceCents) / 100
-                  )}{" "}
-                  zł
+                  )}
                 </p>
               </div>
             </div>
@@ -353,7 +352,7 @@ export function GroupBalances({
 
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <h4 className="mb-4 font-semibold text-white">
-              Salda uczestników
+              {t("balances.memberBalances")}
             </h4>
 
             <div className="space-y-3">
@@ -372,7 +371,7 @@ export function GroupBalances({
 
                       {item.userId === currentUser?.id && (
                         <span className="ml-1 text-slate-500">
-                          (Ty)
+                          ({t("balances.you")})
                         </span>
                       )}
                     </span>
@@ -387,7 +386,7 @@ export function GroupBalances({
                       }`}
                     >
                       {cents > 0 ? "+" : ""}
-                      {formatAmount(cents / 100)} zł
+                      {formatAmount(cents / 100)}
                     </span>
                   </div>
                 );
@@ -397,15 +396,15 @@ export function GroupBalances({
 
           <div className="space-y-3">
             <h4 className="font-semibold text-white">
-              Sugerowane rozliczenia
+              {t("balances.suggestedSettlements")}
             </h4>
 
-            {suggestions.length === 0 ? (
+            {!error && suggestions.length === 0 ? (
               <div className="flex items-center gap-3 rounded-xl border border-teal-400/20 bg-teal-400/5 p-4">
                 <Check className="h-5 w-5 text-teal-300" />
 
                 <p className="text-sm text-teal-200">
-                  Wszyscy są rozliczeni!
+                  {t("balances.allSettled")}
                 </p>
               </div>
             ) : (
@@ -442,8 +441,7 @@ export function GroupBalances({
                       <span className="font-semibold text-teal-300">
                         {formatAmount(
                           suggestion.amountCents / 100
-                        )}{" "}
-                        zł
+                        )}
                       </span>
                     </div>
 
@@ -462,8 +460,8 @@ export function GroupBalances({
                         className="mt-4 w-full bg-teal-400 text-slate-950 hover:bg-teal-300 sm:w-auto"
                       >
                         {settlingKey === key
-                          ? "Zapisywanie..."
-                          : "Oznacz jako rozliczone"}
+                          ? t("balances.saving")
+                          : t("balances.settle")}
                       </Button>
                     )}
                   </div>

@@ -89,5 +89,51 @@
   "adding": "Adding...",
   "invalidUserId": "Enter a valid UUID.",
   "addError": "Failed to add the user to the group."
-}
+  },
+  "expenseAi": {
+  "title": "Hi! What expenses are we adding today?",
+  "subtitle": "Describe your expense in your own words. I'll identify the group, amount and participants, and ask you to confirm before saving.",
+  "examples": [
+    "I paid PLN 150 for lunch for me and Adam in the Italia group",
+    "I paid PLN 80 for groceries for me and Ania in the Apartment group"
+  ],
+  "analyzing": "Analyzing your expense...",
+  "recognized": "Expense identified",
+  "description": "Description",
+  "amount": "Amount",
+  "groupId": "Group ID",
+  "payerId": "Payer ID",
+  "participants": "Participants",
+  "confirmation": "Would you like to save this expense?",
+  "saving": "Saving...",
+  "approve": "Yes, confirm",
+  "cancel": "No, cancel",
+  "cancelled": "Cancelled. The expense was not saved.",
+  "saved": "The expense \"{{description}}\" for {{amount}} {{currency}} has been saved!",
+  "parseError": "Could not identify the expense.",
+  "saveError": "Could not save the expense.",
+  "placeholder": "Describe your expense...",
+  "keyboardHint": "Enter — send · Shift+Enter — new line",
+  "send": "Send message",
+  "disclaimer": "AI can make mistakes. Check the details before confirming."
+  },
+  "balances": {
+  "title": "Group balances",
+  "loading": "Loading balances...",
+  "refresh": "Refresh balances",
+  "refreshing": "Updating balances...",
+  "toPay": "You owe",
+  "toReceive": "You are owed",
+  "memberBalances": "Member balances",
+  "you": "You",
+  "unknownUser": "Unknown user",
+  "suggestedSettlements": "Suggested settlements",
+  "allSettled": "Everyone is settled up!",
+  "settle": "Settle up",
+  "saving": "Saving...",
+  "confirmSettlement": "Do you confirm the payment of {{amount}} to {{recipient}}?",
+  "settlementSuccess": "Settlement has been recorded.",
+  "loadError": "Could not load group balances.",
+  "settlementError": "Could not confirm the settlement. Check your payment history before trying again."
+  }
 }

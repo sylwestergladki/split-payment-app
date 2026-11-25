@@ -1,4 +1,6 @@
+
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, Bot, Check, Loader2, Sparkles, X } from "lucide-react";
 
 import {
@@ -13,12 +15,9 @@ type ChatMessage = {
   text: string;
 };
 
-const examples = [
-  "Zapłaciłem za obiad 150 zł za mnie i Czarka w grupie Italia",
-  "Zapłaciłem 80 zł za zakupy dla mnie i Ani w grupie Mieszkanie",
-];
-
 export function ExpenseAiChat() {
+  const { t, i18n } = useTranslation();
+
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -29,6 +28,21 @@ export function ExpenseAiChat() {
 
   const nextId = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const examples = t("expenseAi.examples", {
+    returnObjects: true,
+  }) as string[];
+
+  const locale = i18n.resolvedLanguage?.startsWith("pl")
+    ? "pl-PL"
+    : "en-US";
+
+  function formatAmount(amount: number) {
+    return amount.toLocaleString(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
 
   function addMessage(role: ChatMessage["role"], message: string) {
     setMessages((previous) => [
@@ -65,12 +79,9 @@ export function ExpenseAiChat() {
       const expense = await parseExpense(message);
       setPendingExpense(expense);
     } catch (error) {
-      addMessage(
-        "assistant",
-        error instanceof Error
-          ? error.message
-          : "Nie udało się rozpoznać wydatku.",
-      );
+      console.error(error);
+
+      addMessage("assistant", t("expenseAi.parseError"));
     } finally {
       setLoading(false);
     }
@@ -83,7 +94,7 @@ export function ExpenseAiChat() {
 
     setPendingExpense(null);
 
-    addMessage("assistant", "Anulowano. Wydatek nie został zapisany.");
+    addMessage("assistant", t("expenseAi.cancelled"));
   }
 
   async function handleApprove() {
@@ -100,17 +111,16 @@ export function ExpenseAiChat() {
 
       addMessage(
         "assistant",
-        `Wydatek "${pendingExpense.description}" ` +
-          `na kwotę ${pendingExpense.amount.toFixed(2)} ` +
-          `${pendingExpense.currency} został zapisany!`,
+        t("expenseAi.saved", {
+          description: pendingExpense.description,
+          amount: formatAmount(pendingExpense.amount),
+          currency: pendingExpense.currency,
+        }),
       );
     } catch (error) {
-      addMessage(
-        "assistant",
-        error instanceof Error
-          ? `Nie udało się zapisać wydatku: ${error.message}`
-          : "Nie udało się zapisać wydatku.",
-      );
+      console.error(error);
+
+      addMessage("assistant", t("expenseAi.saveError"));
     } finally {
       setSaving(false);
     }
@@ -120,7 +130,6 @@ export function ExpenseAiChat() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#353A50] bg-[#1B2032] text-[#E4E7F0] shadow-xl shadow-black/20">
-      {/* Zawartość chatu */}
       <div className="max-h-[420px] min-h-[200px] overflow-y-auto">
         <div className="flex flex-col px-5 py-5">
           {isEmpty ? (
@@ -130,12 +139,11 @@ export function ExpenseAiChat() {
               </div>
 
               <h1 className="text-xl font-semibold tracking-tight text-[#F1F2F8]">
-                Cześć! Jakie wydatki dziś dodajemy?
+                {t("expenseAi.title")}
               </h1>
 
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#AEB6CA]">
-                Opisz wydatek własnymi słowami. Rozpoznam grupę, kwotę i
-                uczestników, a przed zapisaniem poproszę Cię o potwierdzenie.
+                {t("expenseAi.subtitle")}
               </p>
 
               <div className="mt-6 grid w-full gap-3 sm:grid-cols-2">
@@ -185,7 +193,8 @@ export function ExpenseAiChat() {
               {loading && (
                 <div className="flex items-center gap-3 text-sm text-[#AEB6CA]">
                   <Loader2 className="h-5 w-5 animate-spin text-[#A5A2FF]" />
-                  Analizuję wydatek...
+
+                  {t("expenseAi.analyzing")}
                 </div>
               )}
 
@@ -197,42 +206,57 @@ export function ExpenseAiChat() {
                     </div>
 
                     <h2 className="font-semibold text-[#F1F2F8]">
-                      Rozpoznałem wydatek
+                      {t("expenseAi.recognized")}
                     </h2>
                   </div>
 
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#929AB0]">Opis</span>
+                      <span className="text-[#929AB0]">
+                        {t("expenseAi.description")}
+                      </span>
+
                       <span className="text-right font-medium">
                         {pendingExpense.description}
                       </span>
                     </div>
 
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#929AB0]">Kwota</span>
+                      <span className="text-[#929AB0]">
+                        {t("expenseAi.amount")}
+                      </span>
+
                       <span className="text-right font-semibold text-[#C5C2FF]">
-                        {pendingExpense.amount.toFixed(2)}{" "}
+                        {formatAmount(pendingExpense.amount)}{" "}
                         {pendingExpense.currency}
                       </span>
                     </div>
 
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#929AB0]">Grupa ID</span>
+                      <span className="text-[#929AB0]">
+                        {t("expenseAi.groupId")}
+                      </span>
+
                       <span className="max-w-[65%] break-all text-right font-mono text-xs text-[#C5C9D6]">
                         {pendingExpense.groupId}
                       </span>
                     </div>
 
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#929AB0]">Płatnik ID</span>
+                      <span className="text-[#929AB0]">
+                        {t("expenseAi.payerId")}
+                      </span>
+
                       <span className="max-w-[65%] break-all text-right font-mono text-xs text-[#C5C9D6]">
                         {pendingExpense.paidBy}
                       </span>
                     </div>
 
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#929AB0]">Uczestnicy</span>
+                      <span className="text-[#929AB0]">
+                        {t("expenseAi.participants")}
+                      </span>
+
                       <span className="text-[#E4E7F0]">
                         {pendingExpense.participants.length}
                       </span>
@@ -241,7 +265,7 @@ export function ExpenseAiChat() {
 
                   <div className="mt-5 border-t border-[#454A63] pt-4">
                     <p className="mb-4 text-sm font-medium text-[#F1F2F8]">
-                      Czy chcesz zapisać ten wydatek?
+                      {t("expenseAi.confirmation")}
                     </p>
 
                     <div className="flex flex-wrap gap-3">
@@ -254,12 +278,14 @@ export function ExpenseAiChat() {
                         {saving ? (
                           <>
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            Zapisuję...
+
+                            {t("expenseAi.saving")}
                           </>
                         ) : (
                           <>
                             <Check className="h-4 w-4" />
-                            Tak, zatwierdź
+
+                            {t("expenseAi.approve")}
                           </>
                         )}
                       </button>
@@ -271,7 +297,8 @@ export function ExpenseAiChat() {
                         className="inline-flex items-center gap-2 rounded-lg border border-[#454A63] bg-[#303650] px-4 py-2.5 text-sm font-medium text-[#E4E7F0] transition-colors hover:bg-[#3A415D] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <X className="h-4 w-4" />
-                        Nie, anuluj
+
+                        {t("expenseAi.cancel")}
                       </button>
                     </div>
                   </div>
@@ -284,13 +311,12 @@ export function ExpenseAiChat() {
         </div>
       </div>
 
-      {/* Pole wpisywania wiadomości */}
       <div className="border-t border-[#353A50] bg-[#1B2032] p-3">
         <div className="rounded-xl border border-[#454A63] bg-[#252B40] p-2 transition-colors focus-within:border-[#7775DD] focus-within:ring-1 focus-within:ring-[#7775DD]">
           <textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Opisz swój wydatek..."
+            placeholder={t("expenseAi.placeholder")}
             maxLength={1000}
             rows={2}
             disabled={loading || !!pendingExpense}
@@ -309,14 +335,14 @@ export function ExpenseAiChat() {
 
           <div className="flex items-center justify-between gap-3">
             <span className="px-2 text-xs text-[#929AB0]">
-              Enter — wyślij · Shift+Enter — nowa linia
+              {t("expenseAi.keyboardHint")}
             </span>
 
             <button
               type="button"
               onClick={() => void handleSend()}
               disabled={loading || !text.trim() || !!pendingExpense}
-              aria-label="Wyślij wiadomość"
+              aria-label={t("expenseAi.send")}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#7775DD] text-white transition-colors hover:bg-[#8B89F0] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? (
@@ -329,7 +355,7 @@ export function ExpenseAiChat() {
         </div>
 
         <p className="mt-2 text-center text-xs text-[#929AB0]">
-          AI może się pomylić. Sprawdź dane przed zatwierdzeniem.
+          {t("expenseAi.disclaimer")}
         </p>
       </div>
     </div>
