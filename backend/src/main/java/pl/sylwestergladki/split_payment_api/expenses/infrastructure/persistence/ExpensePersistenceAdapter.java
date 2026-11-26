@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistence;
 
 import org.springframework.stereotype.Repository;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;

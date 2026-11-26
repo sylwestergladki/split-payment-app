@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.identity.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence;
 
 import org.springframework.stereotype.Repository;
 import pl.sylwestergladki.split_payment_api.identity.domain.AppUser;

@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;

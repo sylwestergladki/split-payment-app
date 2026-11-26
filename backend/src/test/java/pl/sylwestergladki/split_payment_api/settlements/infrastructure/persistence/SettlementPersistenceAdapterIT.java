@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.settlements.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.settlements.infrastructure.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,11 +11,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
-import pl.sylwestergladki.split_payment_api.settlements.infrastructure.persistence.SettlementPersistenceAdapter;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
-import pl.sylwestergladki.split_payment_api.groups.infrastructure.persistance.GroupPersistenceAdapter;
+import pl.sylwestergladki.split_payment_api.groups.infrastructure.persistence.GroupPersistenceAdapter;
 import pl.sylwestergladki.split_payment_api.identity.domain.AppUser;
-import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistance.AppUserPersistenceAdapter;
+import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence.AppUserPersistenceAdapter;
 
 import java.time.temporal.ChronoUnit;
 import java.util.List;

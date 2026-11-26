@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistence;
 
 
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.identity.domain.AppUser;
-import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistance.AppUserPersistenceAdapter;
+import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence.AppUserPersistenceAdapter;
 
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

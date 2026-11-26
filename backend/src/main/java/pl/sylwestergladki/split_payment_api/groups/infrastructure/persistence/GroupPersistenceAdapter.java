@@ -1,6 +1,7 @@
-package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.groups.infrastructure.persistence;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
@@ -67,6 +68,13 @@ public class GroupPersistenceAdapter implements GroupRepository {
     @Transactional(readOnly = true)
     public Optional<Group> findById(GroupId id) {
         return jpaRepository.findById(id.value())
+                .map(this::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Group> findByIdForUpdate(GroupId id) {
+        return jpaRepository.findByIdForUpdate(id.value())
                 .map(this::toDomain);
     }
 

@@ -1,4 +1,4 @@
-package pl.sylwestergladki.split_payment_api.identity.infrastructure.persistance;
+package pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence;
 
 
 import org.junit.jupiter.api.Test;
