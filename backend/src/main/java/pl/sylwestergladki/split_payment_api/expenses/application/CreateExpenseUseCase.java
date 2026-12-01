@@ -38,7 +38,7 @@ public class CreateExpenseUseCase {
             List<UserId> participants,
             UserId requestedBy
     ) {
-        Group group = groupRepository.findById(groupId)
+        Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(GroupNotFoundException::new);
 
         if (!group.hasMember(requestedBy)) {

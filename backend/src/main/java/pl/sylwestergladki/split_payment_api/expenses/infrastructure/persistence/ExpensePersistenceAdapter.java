@@ -1,6 +1,7 @@
 package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistence;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseSplit;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
+@Transactional
 public class ExpensePersistenceAdapter implements ExpenseRepository {
 
     private final SpringDataExpenseRepository repository;

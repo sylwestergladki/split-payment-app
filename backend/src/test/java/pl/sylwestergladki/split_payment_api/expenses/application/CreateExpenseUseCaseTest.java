@@ -44,7 +44,7 @@ class CreateExpenseUseCaseTest {
         Group group = Group.create("Mountain trip", creator);
         group.addMember(secondUser);
 
-        when(groupRepository.findById(group.id()))
+        when(groupRepository.findByIdForUpdate(group.id()))
                 .thenReturn(Optional.of(group));
 
         when(expenseRepository.save(any(Expense.class)))
@@ -73,7 +73,7 @@ class CreateExpenseUseCaseTest {
 
         Group group = Group.create("Mountain trip", creator);
 
-        when(groupRepository.findById(group.id()))
+        when(groupRepository.findByIdForUpdate(group.id()))
                 .thenReturn(Optional.of(group));
 
         assertThrows(
@@ -98,7 +98,7 @@ class CreateExpenseUseCaseTest {
 
         Group group = Group.create("Mountain trip", creator);
 
-        when(groupRepository.findById(group.id()))
+        when(groupRepository.findByIdForUpdate(group.id()))
                 .thenReturn(Optional.of(group));
 
         assertThrows(
@@ -123,7 +123,7 @@ class CreateExpenseUseCaseTest {
 
         Group group = Group.create("Mountain trip", creator);
 
-        when(groupRepository.findById(group.id()))
+        when(groupRepository.findByIdForUpdate(group.id()))
                 .thenReturn(Optional.of(group));
 
         assertThrows(
@@ -146,7 +146,7 @@ class CreateExpenseUseCaseTest {
         GroupId groupId = GroupId.generate();
         UserId userId = new UserId(UUID.randomUUID());
 
-        when(groupRepository.findById(groupId))
+        when(groupRepository.findByIdForUpdate(groupId))
                 .thenReturn(Optional.empty());
 
         assertThrows(
