@@ -1,29 +1,28 @@
-
-package pl.sylwestergladki.split_payment_api.expenses.api;
+package pl.sylwestergladki.split_payment_api.settlements.api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import pl.sylwestergladki.split_payment_api.settlements.api.SettlementController;
-import pl.sylwestergladki.split_payment_api.settlements.application.GetGroupSettlementsUseCase;
-import pl.sylwestergladki.split_payment_api.settlements.application.RecordSettlementUseCase;
-import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
-import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
-import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
+import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.security.SecurityConfig;
-
+import pl.sylwestergladki.split_payment_api.settlements.application.GetGroupSettlementsUseCase;
+import pl.sylwestergladki.split_payment_api.settlements.application.RecordSettlementUseCase;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -50,7 +49,6 @@ class SettlementControllerTest {
 
     @Test
     void shouldRecordSettlement() throws Exception {
-        // given
         UUID groupId = UUID.randomUUID();
         UUID annaId = UUID.randomUUID();
         UUID johnId = UUID.randomUUID();
@@ -78,7 +76,6 @@ class SettlementControllerTest {
                 eq(new UserId(johnId))
         )).thenReturn(settlement);
 
-        // when + then
         mockMvc.perform(post("/api/groups/{groupId}/settlements", groupId)
                         .with(jwt().jwt(jwt ->
                                 jwt.subject("keycloak-bartek")
@@ -153,7 +150,6 @@ class SettlementControllerTest {
         verifyNoInteractions(recordSettlementUseCase);
     }
 
-
     @Test
     void shouldReturnSettlementHistory() throws Exception {
         UUID groupId = UUID.randomUUID();
@@ -191,4 +187,48 @@ class SettlementControllerTest {
                 .andExpect(jsonPath("$[0].amount").value(30.00));
     }
 
+    @Test
+    void shouldReturnServiceUnavailableWhenGroupIsLocked() throws Exception {
+        UUID groupId = UUID.randomUUID();
+        UserId sender = new UserId(UUID.randomUUID());
+        UserId recipient = new UserId(UUID.randomUUID());
+
+        when(findUserIdUseCase.execute("keycloak-sender"))
+                .thenReturn(sender);
+
+        when(recordSettlementUseCase.execute(
+                eq(new GroupId(groupId)),
+                eq(sender),
+                eq(recipient),
+                any(Money.class),
+                eq(sender)
+        )).thenThrow(new CannotAcquireLockException(
+                "Internal PostgreSQL lock timeout error"
+        ));
+
+        mockMvc.perform(post("/api/groups/{groupId}/settlements", groupId)
+                        .with(jwt().jwt(jwt ->
+                                jwt.subject("keycloak-sender")
+                        ))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "toUserId": "%s",
+                                  "amount": 50.00
+                                }
+                                """.formatted(recipient.value())))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.title")
+                        .value("Resource temporarily unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("The resource is temporarily unavailable due to a concurrent operation. " +
+                                "Please try again later."))
+                .andExpect(content().string(not(containsString(
+                        "Internal PostgreSQL lock timeout error"
+                ))));
+    }
 }
