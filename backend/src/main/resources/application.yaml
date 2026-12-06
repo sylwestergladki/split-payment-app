@@ -5,6 +5,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/splitpayment}
     username: ${DB_USERNAME:splitpayment}
     password: ${DB_PASSWORD:local_splitpayment_password}
+    hikari:
+      connection-init-sql: SET lock_timeout = '${DB_LOCK_TIMEOUT:3s}'; SET statement_timeout = '${DB_STATEMENT_TIMEOUT:15s}'
+
+  transaction:
+    default-timeout: 20s
 
   ai:
     openai:
