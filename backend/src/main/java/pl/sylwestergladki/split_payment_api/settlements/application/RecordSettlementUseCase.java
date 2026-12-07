@@ -2,12 +2,14 @@ package pl.sylwestergladki.split_payment_api.settlements.application;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sylwestergladki.split_payment_api.settlements.domain.exception.IdempotencyKeyConflictException;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Balance;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.MemberBalance;
-import pl.sylwestergladki.split_payment_api.settlements.domain.service.SettlementValidator;
-import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
 import pl.sylwestergladki.split_payment_api.settlements.domain.repository.SettlementRepository;
+import pl.sylwestergladki.split_payment_api.settlements.domain.service.SettlementValidator;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.groups.domain.exception.GroupNotFoundException;
@@ -15,6 +17,8 @@ import pl.sylwestergladki.split_payment_api.groups.domain.repository.GroupReposi
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class RecordSettlementUseCase {
@@ -41,13 +45,40 @@ public class RecordSettlementUseCase {
             UserId fromUserId,
             UserId toUserId,
             Money amount,
+            IdempotencyKey idempotencyKey,
             UserId requestedBy
     ) {
+        Objects.requireNonNull(idempotencyKey);
+
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(GroupNotFoundException::new);
 
         if (!group.hasMember(requestedBy)) {
             throw new GroupNotFoundException();
+        }
+
+        if (!requestedBy.equals(fromUserId)) {
+            throw new IllegalArgumentException(
+                    "Only the sender can record a settlement"
+            );
+        }
+
+        Optional<Settlement> existingSettlement =
+                settlementRepository
+                        .findByGroupIdAndFromUserIdAndIdempotencyKey(
+                                groupId,
+                                fromUserId,
+                                idempotencyKey
+                        );
+
+        if (existingSettlement.isPresent()) {
+            Settlement settlement = existingSettlement.get();
+
+            if (!settlement.matchesRequest(toUserId, amount)) {
+                throw new IdempotencyKeyConflictException();
+            }
+
+            return settlement;
         }
 
         if (!group.hasMember(fromUserId)
@@ -57,17 +88,12 @@ public class RecordSettlementUseCase {
             );
         }
 
-        if (!requestedBy.equals(fromUserId)) {
-            throw new IllegalArgumentException(
-                    "Only the sender can record a settlement"
-            );
-        }
-
         Settlement settlement = Settlement.create(
                 groupId,
                 fromUserId,
                 toUserId,
-                amount
+                amount,
+                idempotencyKey
         );
 
         List<MemberBalance> balances =

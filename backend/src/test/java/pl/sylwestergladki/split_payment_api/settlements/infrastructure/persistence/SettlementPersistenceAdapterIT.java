@@ -9,6 +9,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
@@ -18,6 +19,7 @@ import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence.
 
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -96,7 +98,8 @@ class SettlementPersistenceAdapterIT {
                 savedGroup.id(),
                 john.id(),
                 anna.id(),
-                Money.of("50.00")
+                Money.of("50.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         // when
@@ -155,14 +158,16 @@ class SettlementPersistenceAdapterIT {
                 groupA.id(),
                 john.id(),
                 anna.id(),
-                Money.of("30.00")
+                Money.of("30.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         Settlement settlementB = Settlement.create(
                 groupB.id(),
                 john.id(),
                 anna.id(),
-                Money.of("70.00")
+                Money.of("70.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         settlementAdapter.save(settlementA);

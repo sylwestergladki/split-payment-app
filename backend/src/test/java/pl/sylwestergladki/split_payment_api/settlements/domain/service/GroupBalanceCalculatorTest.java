@@ -3,6 +3,7 @@ package pl.sylwestergladki.split_payment_api.settlements.domain.service;
 import org.junit.jupiter.api.Test;
 
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.MemberBalance;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
@@ -72,7 +73,6 @@ class GroupBalanceCalculatorTest {
 
     @Test
     void shouldReduceDebtAfterPartialSettlement() {
-        // Anna płaci 100 zł, john jest jej winien 50 zł.
         Expense expense = Expense.create(
                 groupId,
                 "Dinner",
@@ -81,12 +81,12 @@ class GroupBalanceCalculatorTest {
                 List.of(anna, john)
         );
 
-        // john oddaje Annie 30 zł.
         Settlement settlement = Settlement.create(
                 groupId,
                 john,
                 anna,
-                Money.of("30.00")
+                Money.of("30.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         List<MemberBalance> result = calculator.calculate(
@@ -113,7 +113,8 @@ class GroupBalanceCalculatorTest {
                 groupId,
                 john,
                 anna,
-                Money.of("50.00")
+                Money.of("50.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         List<MemberBalance> result = calculator.calculate(
@@ -136,12 +137,12 @@ class GroupBalanceCalculatorTest {
                 List.of(anna, john)
         );
 
-        // Anna wysyła Bartkowi 30 zł, mimo że john jest jej winien.
         Settlement settlement = Settlement.create(
                 groupId,
                 anna,
                 john,
-                Money.of("30.00")
+                Money.of("30.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         List<MemberBalance> result = calculator.calculate(
@@ -168,14 +169,16 @@ class GroupBalanceCalculatorTest {
                 groupId,
                 john,
                 anna,
-                Money.of("10.00")
+                Money.of("10.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         Settlement secondSettlement = Settlement.create(
                 groupId,
                 john,
                 anna,
-                Money.of("15.00")
+                Money.of("15.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         List<MemberBalance> result = calculator.calculate(

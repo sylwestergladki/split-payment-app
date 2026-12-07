@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.SettlementId;
@@ -53,7 +54,8 @@ class GetGroupSettlementsUseCaseTest {
                 john,
                 anna,
                 Money.of("20.00"),
-                Instant.parse("2026-11-01T12:00:00Z")
+                Instant.parse("2026-11-01T12:00:00Z"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         Settlement newer = Settlement.reconstitute(
@@ -62,7 +64,8 @@ class GetGroupSettlementsUseCaseTest {
                 john,
                 anna,
                 Money.of("30.00"),
-                Instant.parse("2026-11-08T12:00:00Z")
+                Instant.parse("2026-11-08T12:00:00Z"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         when(groupRepository.findById(group.id()))

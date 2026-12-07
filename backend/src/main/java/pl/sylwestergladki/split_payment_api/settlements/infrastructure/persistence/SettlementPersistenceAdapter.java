@@ -3,6 +3,7 @@ package pl.sylwestergladki.split_payment_api.settlements.infrastructure.persiste
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.SettlementId;
 import pl.sylwestergladki.split_payment_api.settlements.domain.repository.SettlementRepository;
@@ -10,6 +11,7 @@ import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class SettlementPersistenceAdapter implements SettlementRepository {
@@ -41,6 +43,22 @@ public class SettlementPersistenceAdapter implements SettlementRepository {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Settlement> findByGroupIdAndFromUserIdAndIdempotencyKey(
+            GroupId groupId,
+            UserId fromUserId,
+            IdempotencyKey idempotencyKey
+    ) {
+        return jpaRepository
+                .findByGroupIdAndFromUserIdAndIdempotencyKey(
+                        groupId.value(),
+                        fromUserId.value(),
+                        idempotencyKey.value()
+                )
+                .map(this::toDomain);
+    }
+
     private SettlementEntity toEntity(Settlement settlement) {
         return new SettlementEntity(
                 settlement.id().value(),
@@ -48,7 +66,8 @@ public class SettlementPersistenceAdapter implements SettlementRepository {
                 settlement.fromUserId().value(),
                 settlement.toUserId().value(),
                 settlement.amount().amount(),
-                settlement.createdAt()
+                settlement.createdAt(),
+                settlement.idempotencyKey().value()
         );
     }
 
@@ -59,7 +78,8 @@ public class SettlementPersistenceAdapter implements SettlementRepository {
                 new UserId(entity.getFromUserId()),
                 new UserId(entity.getToUserId()),
                 Money.of(entity.getAmount().toPlainString()),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                new IdempotencyKey(entity.getIdempotencyKey())
         );
     }
 }

@@ -7,7 +7,19 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "settlements")
+@Table(
+        name = "settlements",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_settlements_idempotency",
+                        columnNames = {
+                                "group_id",
+                                "from_user_id",
+                                "idempotency_key"
+                        }
+                )
+        }
+)
 public class SettlementEntity {
 
     @Id
@@ -28,6 +40,13 @@ public class SettlementEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(
+            name = "idempotency_key",
+            nullable = false,
+            updatable = false
+    )
+    private UUID idempotencyKey;
+
     protected SettlementEntity() {
     }
 
@@ -37,7 +56,8 @@ public class SettlementEntity {
             UUID fromUserId,
             UUID toUserId,
             BigDecimal amount,
-            Instant createdAt
+            Instant createdAt,
+            UUID idempotencyKey
     ) {
         this.id = id;
         this.groupId = groupId;
@@ -45,6 +65,7 @@ public class SettlementEntity {
         this.toUserId = toUserId;
         this.amount = amount;
         this.createdAt = createdAt;
+        this.idempotencyKey = idempotencyKey;
     }
 
     public UUID getId() {
@@ -69,5 +90,9 @@ public class SettlementEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UUID getIdempotencyKey() {
+        return idempotencyKey;
     }
 }

@@ -3,9 +3,7 @@ package pl.sylwestergladki.split_payment_api.settlements.application;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
@@ -13,6 +11,8 @@ import pl.sylwestergladki.split_payment_api.groups.domain.exception.GroupNotFoun
 import pl.sylwestergladki.split_payment_api.groups.domain.repository.GroupRepository;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.settlements.domain.exception.SettlementNotAllowedException;
+import pl.sylwestergladki.split_payment_api.settlements.domain.exception.IdempotencyKeyConflictException;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Balance;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.MemberBalance;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
@@ -41,8 +41,8 @@ class RecordSettlementUseCaseTest {
     @Mock
     private CalculateGroupBalancesUseCase calculateGroupBalancesUseCase;
 
-    @InjectMocks
     private RecordSettlementUseCase useCase;
+    private final IdempotencyKey key = new IdempotencyKey(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
@@ -74,9 +74,11 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 amount,
+                key,
                 john
         );
 
+        assertThat(result.idempotencyKey()).isEqualTo(key);
         assertThat(result.groupId()).isEqualTo(group.id());
         assertThat(result.fromUserId()).isEqualTo(john);
         assertThat(result.toUserId()).isEqualTo(anna);
@@ -91,6 +93,9 @@ class RecordSettlementUseCaseTest {
 
         inOrder.verify(groupRepository)
                 .findByIdForUpdate(group.id());
+
+        inOrder.verify(settlementRepository)
+                .findByGroupIdAndFromUserIdAndIdempotencyKey(group.id(), john, key);
 
         inOrder.verify(calculateGroupBalancesUseCase)
                 .execute(group.id(), john);
@@ -118,6 +123,7 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("100.00"),
+                key,
                 john
         );
 
@@ -142,6 +148,7 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("50.00"),
+                key,
                 anna
         ))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -167,6 +174,7 @@ class RecordSettlementUseCaseTest {
                 anna,
                 outsider,
                 Money.of("50.00"),
+                key,
                 anna
         ))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -174,10 +182,8 @@ class RecordSettlementUseCaseTest {
                         "Both settlement participants must belong to the group"
                 );
 
-        verifyNoInteractions(
-                calculateGroupBalancesUseCase,
-                settlementRepository
-        );
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     @Test
@@ -194,6 +200,7 @@ class RecordSettlementUseCaseTest {
                 outsider,
                 anna,
                 Money.of("50.00"),
+                key,
                 outsider
         ))
                 .isInstanceOf(GroupNotFoundException.class);
@@ -219,6 +226,7 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("50.00"),
+                key,
                 john
         ))
                 .isInstanceOf(GroupNotFoundException.class);
@@ -245,12 +253,13 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("60.00"),
+                key,
                 john
         ))
                 .isInstanceOf(SettlementNotAllowedException.class)
                 .hasMessage("Settlement amount exceeds the maximum allowed amount");
 
-        verifyNoInteractions(settlementRepository);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     @Test
@@ -269,12 +278,13 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("60.00"),
+                key,
                 john
         ))
                 .isInstanceOf(SettlementNotAllowedException.class)
                 .hasMessage("Settlement amount exceeds the maximum allowed amount");
 
-        verifyNoInteractions(settlementRepository);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     @Test
@@ -293,12 +303,13 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("50.00"),
+                key,
                 john
         ))
                 .isInstanceOf(SettlementNotAllowedException.class)
                 .hasMessage("Sender has no outstanding debt");
 
-        verifyNoInteractions(settlementRepository);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     @Test
@@ -317,12 +328,13 @@ class RecordSettlementUseCaseTest {
                 john,
                 anna,
                 Money.of("50.00"),
+                key,
                 john
         ))
                 .isInstanceOf(SettlementNotAllowedException.class)
                 .hasMessage("Recipient has no outstanding receivable");
 
-        verifyNoInteractions(settlementRepository);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     @Test
@@ -338,15 +350,84 @@ class RecordSettlementUseCaseTest {
                 anna,
                 anna,
                 Money.of("50.00"),
+                key,
                 anna
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Cannot settle with yourself");
 
-        verifyNoInteractions(
-                calculateGroupBalancesUseCase,
-                settlementRepository
-        );
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
+    }
+
+    @Test
+    void shouldReplayExistingSettlement() {
+        UserId anna = new UserId(UUID.randomUUID());
+        UserId john = new UserId(UUID.randomUUID());
+        Group group = Group.create("Mountain trip", anna);
+        group.addMember(john);
+        Settlement existing = Settlement.create(group.id(), john, anna, Money.of("50.00"), key);
+        mockGroup(group);
+        when(settlementRepository.findByGroupIdAndFromUserIdAndIdempotencyKey(group.id(), john, key))
+                .thenReturn(Optional.of(existing));
+
+        assertThat(useCase.execute(group.id(), john, anna, Money.of("50.00"), key, john))
+                .isSameAs(existing);
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
+    }
+
+    @Test
+    void shouldReplayFullSettlementWithoutRecalculatingBalances() {
+        UserId anna = new UserId(UUID.randomUUID());
+        UserId john = new UserId(UUID.randomUUID());
+        Group group = Group.create("Mountain trip", anna);
+        group.addMember(john);
+        Settlement existing = Settlement.create(group.id(), john, anna, Money.of("100.00"), key);
+        mockGroup(group);
+        when(settlementRepository.findByGroupIdAndFromUserIdAndIdempotencyKey(group.id(), john, key))
+                .thenReturn(Optional.of(existing));
+
+        assertThat(useCase.execute(group.id(), john, anna, Money.of("100.00"), key, john))
+                .isSameAs(existing);
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
+    }
+
+    @Test
+    void shouldRejectSameKeyWithDifferentAmount() {
+        UserId anna = new UserId(UUID.randomUUID());
+        UserId john = new UserId(UUID.randomUUID());
+        Group group = Group.create("Mountain trip", anna);
+        group.addMember(john);
+        Settlement existing = Settlement.create(group.id(), john, anna, Money.of("50.00"), key);
+        mockGroup(group);
+        when(settlementRepository.findByGroupIdAndFromUserIdAndIdempotencyKey(group.id(), john, key))
+                .thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> useCase.execute(group.id(), john, anna, Money.of("60.00"), key, john))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
+    }
+
+    @Test
+    void shouldRejectSameKeyWithDifferentRecipient() {
+        UserId anna = new UserId(UUID.randomUUID());
+        UserId john = new UserId(UUID.randomUUID());
+        Group group = Group.create("Mountain trip", anna);
+        group.addMember(john);
+        UserId other = new UserId(UUID.randomUUID());
+        group.addMember(other);
+        Settlement existing = Settlement.create(group.id(), john, anna, Money.of("50.00"), key);
+        mockGroup(group);
+        when(settlementRepository.findByGroupIdAndFromUserIdAndIdempotencyKey(group.id(), john, key))
+                .thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> useCase.execute(group.id(), john, other, Money.of("50.00"), key, john))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+        verifyNoInteractions(calculateGroupBalancesUseCase);
+        verify(settlementRepository, never()).save(any(Settlement.class));
     }
 
     private void mockGroup(Group group) {

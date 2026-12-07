@@ -23,6 +23,7 @@ import pl.sylwestergladki.split_payment_api.identity.domain.AppUser;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.identity.infrastructure.persistence.AppUserPersistenceAdapter;
 import pl.sylwestergladki.split_payment_api.settlements.domain.exception.SettlementNotAllowedException;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.repository.SettlementRepository;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 
@@ -246,7 +247,8 @@ class RecordSettlementConcurrencyIT {
     }
 
     private void settle(Scenario s, String amount) {
-        recordSettlement.execute(s.group().id(), s.debtor(), s.creditor(), Money.of(amount), s.debtor());
+        recordSettlement.execute(s.group().id(), s.debtor(), s.creditor(), Money.of(amount),
+                new IdempotencyKey(UUID.randomUUID()),s.debtor());
     }
 
     private void update(Scenario s, String amount) {

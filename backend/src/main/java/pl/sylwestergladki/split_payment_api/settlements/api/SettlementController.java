@@ -7,8 +7,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pl.sylwestergladki.split_payment_api.settlements.application.GetGroupSettlementsUseCase;
 import pl.sylwestergladki.split_payment_api.settlements.application.RecordSettlementUseCase;
-import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.identity.application.FindUserIdByKeycloakSubjectUseCase;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
@@ -37,6 +38,7 @@ public class SettlementController {
     @ResponseStatus(HttpStatus.CREATED)
     public SettlementResponse recordSettlement(
             @PathVariable UUID groupId,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
             @Valid @RequestBody RecordSettlementRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
@@ -49,19 +51,12 @@ public class SettlementController {
                 requestedBy,
                 new UserId(request.toUserId()),
                 Money.of(request.amount().toPlainString()),
+                new IdempotencyKey(idempotencyKey),
                 requestedBy
         );
 
-        return new SettlementResponse(
-                settlement.id().value(),
-                settlement.groupId().value(),
-                settlement.fromUserId().value(),
-                settlement.toUserId().value(),
-                settlement.amount().amount(),
-                settlement.createdAt()
-        );
+        return toResponse(settlement);
     }
-
 
     @GetMapping
     public List<SettlementResponse> getSettlements(
@@ -77,15 +72,18 @@ public class SettlementController {
                         requestedBy
                 )
                 .stream()
-                .map(settlement -> new SettlementResponse(
-                        settlement.id().value(),
-                        settlement.groupId().value(),
-                        settlement.fromUserId().value(),
-                        settlement.toUserId().value(),
-                        settlement.amount().amount(),
-                        settlement.createdAt()
-                ))
+                .map(this::toResponse)
                 .toList();
     }
 
+    private SettlementResponse toResponse(Settlement settlement) {
+        return new SettlementResponse(
+                settlement.id().value(),
+                settlement.groupId().value(),
+                settlement.fromUserId().value(),
+                settlement.toUserId().value(),
+                settlement.amount().amount(),
+                settlement.createdAt()
+        );
+    }
 }

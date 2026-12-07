@@ -15,6 +15,7 @@ public class Settlement {
     private final UserId toUserId;
     private final Money amount;
     private final Instant createdAt;
+    private final IdempotencyKey idempotencyKey;
 
     private Settlement(
             SettlementId id,
@@ -22,7 +23,8 @@ public class Settlement {
             UserId fromUserId,
             UserId toUserId,
             Money amount,
-            Instant createdAt
+            Instant createdAt,
+            IdempotencyKey idempotencyKey
     ) {
         this.id = Objects.requireNonNull(id);
         this.groupId = Objects.requireNonNull(groupId);
@@ -30,6 +32,7 @@ public class Settlement {
         this.toUserId = Objects.requireNonNull(toUserId);
         this.amount = Objects.requireNonNull(amount);
         this.createdAt = Objects.requireNonNull(createdAt);
+        this.idempotencyKey = Objects.requireNonNull(idempotencyKey);
 
         if (fromUserId.equals(toUserId)) {
             throw new IllegalArgumentException(
@@ -48,7 +51,8 @@ public class Settlement {
             GroupId groupId,
             UserId fromUserId,
             UserId toUserId,
-            Money amount
+            Money amount,
+            IdempotencyKey idempotencyKey
     ) {
         return new Settlement(
                 SettlementId.newId(),
@@ -56,7 +60,8 @@ public class Settlement {
                 fromUserId,
                 toUserId,
                 amount,
-                Instant.now()
+                Instant.now(),
+                idempotencyKey
         );
     }
 
@@ -66,7 +71,8 @@ public class Settlement {
             UserId fromUserId,
             UserId toUserId,
             Money amount,
-            Instant createdAt
+            Instant createdAt,
+            IdempotencyKey idempotencyKey
     ) {
         return new Settlement(
                 id,
@@ -74,8 +80,18 @@ public class Settlement {
                 fromUserId,
                 toUserId,
                 amount,
-                createdAt
+                createdAt,
+                idempotencyKey
         );
+    }
+
+    public boolean matchesRequest(
+            UserId toUserId,
+            Money amount
+    ) {
+        return this.toUserId.equals(toUserId)
+                && this.amount.amount()
+                .compareTo(amount.amount()) == 0;
     }
 
     public SettlementId id() {
@@ -100,5 +116,9 @@ public class Settlement {
 
     public Instant createdAt() {
         return createdAt;
+    }
+
+    public IdempotencyKey idempotencyKey() {
+        return idempotencyKey;
     }
 }

@@ -7,6 +7,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
+import pl.sylwestergladki.split_payment_api.settlements.domain.model.IdempotencyKey;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.MemberBalance;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.settlements.domain.model.Settlement;
@@ -167,7 +168,8 @@ class CalculateGroupBalancesUseCaseTest {
                 group.id(),
                 john,
                 anna,
-                Money.of("30.00")
+                Money.of("30.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         when(groupRepository.findById(group.id()))
@@ -215,7 +217,8 @@ class CalculateGroupBalancesUseCaseTest {
                 group.id(),
                 john,
                 anna,
-                Money.of("30.00")
+                Money.of("30.00"),
+                new IdempotencyKey(UUID.randomUUID())
         );
 
         when(groupRepository.findById(group.id()))
