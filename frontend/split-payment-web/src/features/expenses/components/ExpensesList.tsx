@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   EllipsisVertical,
@@ -41,6 +41,9 @@ export function ExpensesList({
     useState<string | null>(null);
   const [actionError, setActionError] =
     useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
+
+  const groupGenerationRef = useRef(0);
 
   const locale = i18n.resolvedLanguage?.startsWith("pl")
     ? "pl-PL"
@@ -48,6 +51,8 @@ export function ExpensesList({
 
   useEffect(() => {
     let active = true;
+
+    groupGenerationRef.current += 1;
 
     setLoading(true);
     setErrorKey(null);
@@ -57,6 +62,7 @@ export function ExpensesList({
     setDeletingExpenseId(null);
     setOpenMenuId(null);
     setActionError(null);
+    setReloading(false);
 
     getGroupExpenses(group.id)
       .then((data) => {
@@ -65,7 +71,7 @@ export function ExpensesList({
         }
       })
       .catch((error) => {
-        console.error("Błąd pobierania wydatków:", error);
+        console.error("Expense loading failed:", error);
 
         if (active) {
           setErrorKey("expenses.loadError");
@@ -79,11 +85,14 @@ export function ExpensesList({
 
     return () => {
       active = false;
+      groupGenerationRef.current += 1;
     };
   }, [group.id]);
 
   function handleExpenseCreated(expense: Expense) {
-    console.log("EXPENSE CREATED:", expense.id);
+    if (expense.groupId !== group.id) {
+      return;
+    }
 
     setExpenses((current) => [expense, ...current]);
     setShowForm(false);
@@ -94,7 +103,9 @@ export function ExpensesList({
   }
 
   function handleExpenseUpdated(updated: Expense) {
-    console.log("EXPENSE UPDATED:", updated.id);
+    if (updated.groupId !== group.id) {
+      return;
+    }
 
     setExpenses((current) =>
       current.map((expense) =>
@@ -108,18 +119,74 @@ export function ExpensesList({
     onExpensesChanged?.();
   }
 
+  async function reloadExpenses(
+    expenseId: string
+  ): Promise<Expense | null> {
+    const generation = groupGenerationRef.current;
+
+    setReloading(true);
+    setActionError(null);
+
+    try {
+      const latestExpenses = await getGroupExpenses(group.id);
+
+      if (generation !== groupGenerationRef.current) {
+        throw new Error("Group has changed");
+      }
+
+      const latestExpense =
+        latestExpenses.find(
+          (expense) => expense.id === expenseId
+        ) ?? null;
+
+      if (latestExpense) {
+        setExpenses(latestExpenses);
+      } else {
+        setExpenses((current) => {
+          const editingExpense = current.find(
+            (expense) => expense.id === expenseId
+          );
+
+          return editingExpense
+            ? [...latestExpenses, editingExpense]
+            : latestExpenses;
+        });
+      }
+
+      onExpensesChanged?.();
+
+      return latestExpense;
+    } finally {
+      if (generation === groupGenerationRef.current) {
+        setReloading(false);
+      }
+    }
+  }
+
+  function handleCancelEdit() {
+    setEditingExpenseId(null);
+  }
+
   async function handleDelete(expense: Expense) {
-    if (deletingExpenseId !== null) {
+    if (
+      deletingExpenseId !== null ||
+      reloading ||
+      editingExpenseId !== null
+    ) {
       return;
     }
 
     const confirmed = window.confirm(
-      `Czy na pewno chcesz usunąć wydatek "${expense.description}"?`
+      t("expenses.confirmDelete", {
+        description: expense.description,
+      })
     );
 
     if (!confirmed) {
       return;
     }
+
+    const generation = groupGenerationRef.current;
 
     setDeletingExpenseId(expense.id);
     setOpenMenuId(null);
@@ -128,22 +195,25 @@ export function ExpensesList({
     try {
       await deleteExpense(group.id, expense.id);
 
-      console.log("EXPENSE DELETED:", expense.id);
+      if (generation !== groupGenerationRef.current) {
+        return;
+      }
 
       setExpenses((current) =>
         current.filter((item) => item.id !== expense.id)
       );
 
-      if (editingExpenseId === expense.id) {
-        setEditingExpenseId(null);
-      }
-
       onExpensesChanged?.();
     } catch (error) {
-      console.error("Błąd usuwania wydatku:", error);
-      setActionError("Nie udało się usunąć wydatku.");
+      console.error("Expense deletion failed:", error);
+
+      if (generation === groupGenerationRef.current) {
+        setActionError("expenses.deleteError");
+      }
     } finally {
-      setDeletingExpenseId(null);
+      if (generation === groupGenerationRef.current) {
+        setDeletingExpenseId(null);
+      }
     }
   }
 
@@ -168,6 +238,13 @@ export function ExpensesList({
       maximumFractionDigits: 2,
     });
 
+  const actionsDisabled =
+    loading ||
+    reloading ||
+    deletingExpenseId !== null ||
+    editingExpenseId !== null ||
+    showForm;
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -178,9 +255,11 @@ export function ExpensesList({
         {!showForm && (
           <Button
             type="button"
+            disabled={actionsDisabled}
             onClick={() => {
               setEditingExpenseId(null);
               setShowForm(true);
+              setOpenMenuId(null);
               setActionError(null);
             }}
             className="bg-teal-400 text-slate-950 hover:bg-teal-300"
@@ -192,6 +271,7 @@ export function ExpensesList({
 
       {showForm && (
         <CreateExpenseForm
+          key={group.id}
           group={group}
           onCreated={handleExpenseCreated}
           onCancel={() => setShowForm(false)}
@@ -212,7 +292,7 @@ export function ExpensesList({
 
       {actionError && (
         <p role="alert" className="text-sm text-red-400">
-          {actionError}
+          {t(actionError)}
         </p>
       )}
 
@@ -280,7 +360,7 @@ export function ExpensesList({
                       <div className="relative">
                         <button
                           type="button"
-                          aria-label="Opcje wydatku"
+                          aria-label={t("expenses.options")}
                           aria-expanded={
                             openMenuId === expense.id
                           }
@@ -291,60 +371,59 @@ export function ExpensesList({
                                 : expense.id
                             )
                           }
-                          disabled={
-                            deletingExpenseId !== null
-                          }
+                          disabled={actionsDisabled}
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
                         >
                           <EllipsisVertical className="h-5 w-5" />
                         </button>
 
-                        {openMenuId === expense.id && (
-                          <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-white/10 bg-slate-800 p-1 shadow-xl">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingExpenseId(expense.id);
-                                setShowForm(false);
-                                setOpenMenuId(null);
-                                setActionError(null);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10"
-                            >
-                              <Pencil className="h-4 w-4" />
-                              Edytuj
-                            </button>
+                        {openMenuId === expense.id &&
+                          !actionsDisabled && (
+                            <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-white/10 bg-slate-800 p-1 shadow-xl">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingExpenseId(expense.id);
+                                  setShowForm(false);
+                                  setOpenMenuId(null);
+                                  setActionError(null);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10"
+                              >
+                                <Pencil className="h-4 w-4" />
+                                {t("expenses.editAction")}
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleDelete(expense)
-                              }
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-red-500/10"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              Usuń
-                            </button>
-                          </div>
-                        )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleDelete(expense)
+                                }
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-red-500/10"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                {t("expenses.deleteAction")}
+                              </button>
+                            </div>
+                          )}
                       </div>
                     </div>
                   </div>
 
                   {deletingExpenseId === expense.id && (
                     <p className="mt-3 text-xs text-slate-400">
-                      Usuwanie wydatku...
+                      {t("expenses.deleting")}
                     </p>
                   )}
 
                   {editingExpenseId === expense.id && (
                     <EditExpenseForm
+                      key={`${group.id}-${expense.id}`}
                       group={group}
                       expense={expense}
                       onUpdated={handleExpenseUpdated}
-                      onCancel={() =>
-                        setEditingExpenseId(null)
-                      }
+                      onReload={reloadExpenses}
+                      onCancel={handleCancelEdit}
                     />
                   )}
                 </div>

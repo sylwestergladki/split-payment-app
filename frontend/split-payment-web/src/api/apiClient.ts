@@ -1,6 +1,16 @@
 
 import { keycloak } from "@/auth/keycloak";
 
+export class ApiError extends Error {
+  public readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 export async function apiClient<T>(
   path: string,
   options: RequestInit = {}
@@ -29,7 +39,10 @@ export async function apiClient<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`Błąd API: ${response.status}`);
+    throw new ApiError(
+      response.status,
+      `Błąd API: ${response.status}`
+    );
   }
 
   if (response.status === 204) {

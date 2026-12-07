@@ -14,6 +14,7 @@ export interface Expense {
   paidBy: string;
   splits: ExpenseSplit[];
   createdAt: string;
+  version: number;
 }
 
 export interface CreateExpenseRequest {
@@ -49,6 +50,7 @@ export interface UpdateExpenseRequest {
   amount: number;
   paidBy: string;
   participants: string[];
+  version: number;
 }
 
 export function updateExpense(

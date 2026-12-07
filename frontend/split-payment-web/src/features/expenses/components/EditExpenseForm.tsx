@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { RefreshCw } from "lucide-react";
+import { ApiError } from "@/api/apiClient";
 import type { Group } from "@/features/groups/api/groupsApi";
 import {
   updateExpense,
@@ -10,6 +13,7 @@ interface EditExpenseFormProps {
   group: Group;
   expense: Expense;
   onUpdated: (expense: Expense) => void;
+  onReload: (expenseId: string) => Promise<Expense | null>;
   onCancel: () => void;
 }
 
@@ -17,8 +21,11 @@ export function EditExpenseForm({
   group,
   expense,
   onUpdated,
+  onReload,
   onCancel,
 }: EditExpenseFormProps) {
+  const { t } = useTranslation();
+
   const [description, setDescription] = useState(
     expense.description
   );
@@ -29,9 +36,17 @@ export function EditExpenseForm({
   const [participants, setParticipants] = useState<string[]>(
     expense.splits.map((split) => split.userId)
   );
+  const [version, setVersion] = useState(expense.version);
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
+  const [versionConflict, setVersionConflict] = useState(false);
+  const [expenseDeleted, setExpenseDeleted] = useState(false);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+
+  const operationRef = useRef(false);
+
+  const busy = saving || reloading;
 
   function toggleParticipant(userId: string) {
     setParticipants((current) =>
@@ -41,34 +56,86 @@ export function EditExpenseForm({
     );
   }
 
+  async function handleReload() {
+    if (operationRef.current || expenseDeleted) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      t("expenses.confirmReload")
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    operationRef.current = true;
+    setReloading(true);
+    setErrorKey(null);
+
+    try {
+      const latest = await onReload(expense.id);
+
+      if (!latest) {
+        setExpenseDeleted(true);
+        setErrorKey("expenses.expenseDeleted");
+        return;
+      }
+
+      setDescription(latest.description);
+      setAmount(String(latest.amount));
+      setPaidBy(latest.paidBy);
+      setParticipants(
+        latest.splits.map((split) => split.userId)
+      );
+      setVersion(latest.version);
+      setVersionConflict(false);
+    } catch (error) {
+      console.error("Expense reload failed:", error);
+      setErrorKey("expenses.reloadError");
+    } finally {
+      operationRef.current = false;
+      setReloading(false);
+    }
+  }
+
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
+
+    if (
+      operationRef.current ||
+      versionConflict ||
+      expenseDeleted
+    ) {
+      return;
+    }
 
     const parsedAmount = Number(amount.replace(",", "."));
 
     if (
       !description.trim() ||
       !Number.isFinite(parsedAmount) ||
-      parsedAmount <= 0
+      parsedAmount < 0.01
     ) {
-      setError("Podaj poprawny opis i kwotę.");
+      setErrorKey("expenses.invalidDescriptionOrAmount");
       return;
     }
 
     if (participants.length === 0) {
-      setError("Wybierz co najmniej jednego uczestnika.");
+      setErrorKey("expenses.participantsRequired");
       return;
     }
 
     if (!participants.includes(paidBy)) {
-      setError("Osoba płacąca musi być uczestnikiem wydatku.");
+      setErrorKey("expenses.payerMustBeParticipant");
       return;
     }
 
+    operationRef.current = true;
     setSaving(true);
-    setError(null);
+    setErrorKey(null);
 
     try {
       const updated = await updateExpense(
@@ -79,13 +146,22 @@ export function EditExpenseForm({
           amount: parsedAmount,
           paidBy,
           participants,
+          version,
         }
       );
 
       onUpdated(updated);
-    } catch {
-      setError("Nie udało się zaktualizować wydatku.");
+    } catch (error) {
+      console.error("Expense update failed:", error);
+
+      if (error instanceof ApiError && error.status === 409) {
+        setVersionConflict(true);
+        return;
+      }
+
+      setErrorKey("expenses.updateError");
     } finally {
+      operationRef.current = false;
       setSaving(false);
     }
   }
@@ -96,7 +172,7 @@ export function EditExpenseForm({
       className="mt-4 space-y-4 rounded-xl border border-white/10 bg-slate-950/40 p-4"
     >
       <h5 className="font-semibold text-white">
-        Edytuj wydatek
+        {t("expenses.title")}
       </h5>
 
       <div className="space-y-1.5">
@@ -104,8 +180,9 @@ export function EditExpenseForm({
           htmlFor={`description-${expense.id}`}
           className="text-sm text-slate-300"
         >
-          Opis
+          {t("expenses.description")}
         </label>
+
         <input
           id={`description-${expense.id}`}
           value={description}
@@ -114,8 +191,8 @@ export function EditExpenseForm({
           }
           required
           maxLength={255}
-          disabled={saving}
-          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white outline-none focus:border-teal-400"
+          disabled={busy || expenseDeleted}
+          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white outline-none focus:border-teal-400 disabled:opacity-50"
         />
       </div>
 
@@ -124,8 +201,9 @@ export function EditExpenseForm({
           htmlFor={`amount-${expense.id}`}
           className="text-sm text-slate-300"
         >
-          Kwota
+          {t("expenses.amount")}
         </label>
+
         <input
           id={`amount-${expense.id}`}
           type="text"
@@ -135,8 +213,8 @@ export function EditExpenseForm({
             setAmount(event.target.value)
           }
           required
-          disabled={saving}
-          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white outline-none focus:border-teal-400"
+          disabled={busy || expenseDeleted}
+          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white outline-none focus:border-teal-400 disabled:opacity-50"
         />
       </div>
 
@@ -145,16 +223,17 @@ export function EditExpenseForm({
           htmlFor={`paid-by-${expense.id}`}
           className="text-sm text-slate-300"
         >
-          Kto zapłacił?
+          {t("expenses.paidBy")}
         </label>
+
         <select
           id={`paid-by-${expense.id}`}
           value={paidBy}
           onChange={(event) =>
             setPaidBy(event.target.value)
           }
-          disabled={saving}
-          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white"
+          disabled={busy || expenseDeleted}
+          className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white disabled:opacity-50"
         >
           {group.members.map((member) => (
             <option
@@ -169,7 +248,7 @@ export function EditExpenseForm({
 
       <fieldset className="space-y-2">
         <legend className="text-sm text-slate-300">
-          Uczestnicy
+          {t("expenses.participants")}
         </legend>
 
         <div className="grid gap-2 sm:grid-cols-2">
@@ -184,7 +263,7 @@ export function EditExpenseForm({
                 onChange={() =>
                   toggleParticipant(member.userId)
                 }
-                disabled={saving}
+                disabled={busy || expenseDeleted}
                 className="accent-teal-400"
               />
               {member.displayName}
@@ -193,9 +272,42 @@ export function EditExpenseForm({
         </div>
       </fieldset>
 
-      {error && (
+      {versionConflict && !expenseDeleted && (
+        <div
+          role="alert"
+          className="space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4"
+        >
+          <p className="font-semibold text-amber-300">
+            {t("expenses.versionConflictTitle")}
+          </p>
+
+          <p className="text-sm text-amber-200">
+            {t("expenses.versionConflict")}
+          </p>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleReload()}
+            disabled={busy}
+            className="border-amber-400/30 text-amber-200 hover:bg-amber-400/10"
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${
+                reloading ? "animate-spin" : ""
+              }`}
+            />
+
+            {reloading
+              ? t("expenses.reloading")
+              : t("expenses.reload")}
+          </Button>
+        </div>
+      )}
+
+      {errorKey && (
         <p role="alert" className="text-sm text-red-400">
-          {error}
+          {t(errorKey)}
         </p>
       )}
 
@@ -204,17 +316,21 @@ export function EditExpenseForm({
           type="button"
           variant="outline"
           onClick={onCancel}
-          disabled={saving}
+          disabled={busy}
         >
-          Anuluj
+          {t("common.cancel")}
         </Button>
 
         <Button
           type="submit"
-          disabled={saving}
+          disabled={
+            busy || versionConflict || expenseDeleted
+          }
           className="bg-teal-400 text-slate-950 hover:bg-teal-300"
         >
-          {saving ? "Zapisywanie..." : "Zapisz zmiany"}
+          {saving
+            ? t("expenses.saving")
+            : t("expenses.saveChanges")}
         </Button>
       </div>
     </form>
