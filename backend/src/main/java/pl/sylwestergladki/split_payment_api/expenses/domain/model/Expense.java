@@ -21,6 +21,7 @@ public class Expense {
     private final UserId paidBy;
     private final List<ExpenseSplit> splits;
     private final Instant createdAt;
+    private final long version;
 
     private Expense(
             ExpenseId id,
@@ -29,8 +30,15 @@ public class Expense {
             Money amount,
             UserId paidBy,
             List<ExpenseSplit> splits,
-            Instant createdAt
+            Instant createdAt,
+            long version
     ) {
+        if (version < 0) {
+            throw new IllegalArgumentException(
+                    "Expense version cannot be negative"
+            );
+        }
+
         this.id = id;
         this.groupId = groupId;
         this.description = description;
@@ -38,6 +46,7 @@ public class Expense {
         this.paidBy = paidBy;
         this.splits = List.copyOf(splits);
         this.createdAt = createdAt;
+        this.version = version;
     }
 
     public static Expense create(
@@ -98,7 +107,8 @@ public class Expense {
                 amount,
                 paidBy,
                 splits,
-                Instant.now()
+                Instant.now(),
+                0L
         );
     }
 
@@ -123,7 +133,8 @@ public class Expense {
                 updated.amount(),
                 updated.paidBy(),
                 updated.splits(),
-                this.createdAt
+                this.createdAt,
+                this.version
         );
     }
 
@@ -132,7 +143,9 @@ public class Expense {
             List<UserId> participants
     ) {
         List<UserId> sortedParticipants = participants.stream()
-                .sorted(Comparator.comparing(userId -> userId.value().toString()))
+                .sorted(Comparator.comparing(
+                        userId -> userId.value().toString()
+                ))
                 .toList();
 
         long totalCents = amount.amount()
@@ -151,7 +164,9 @@ public class Expense {
                     BigDecimal.valueOf(cents, 2)
             );
 
-            result.add(new ExpenseSplit(sortedParticipants.get(i), share));
+            result.add(
+                    new ExpenseSplit(sortedParticipants.get(i), share)
+            );
         }
 
         return result;
@@ -164,7 +179,8 @@ public class Expense {
             Money amount,
             UserId paidBy,
             List<ExpenseSplit> splits,
-            Instant createdAt
+            Instant createdAt,
+            long version
     ) {
         Objects.requireNonNull(id, "Expense ID cannot be null");
         Objects.requireNonNull(groupId, "Group ID cannot be null");
@@ -181,7 +197,8 @@ public class Expense {
                 amount,
                 paidBy,
                 splits,
-                createdAt
+                createdAt,
+                version
         );
     }
 
@@ -211,5 +228,9 @@ public class Expense {
 
     public Instant createdAt() {
         return createdAt;
+    }
+
+    public long version() {
+        return version;
     }
 }

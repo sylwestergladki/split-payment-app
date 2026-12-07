@@ -1,14 +1,17 @@
 package pl.sylwestergladki.split_payment_api.expenses.infrastructure.persistence;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sylwestergladki.split_payment_api.expenses.domain.exception.ExpenseVersionConflictException;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseSplit;
-import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.expenses.domain.repository.ExpenseRepository;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,51 +21,86 @@ import java.util.Optional;
 public class ExpensePersistenceAdapter implements ExpenseRepository {
 
     private final SpringDataExpenseRepository repository;
+    private final EntityManager entityManager;
 
     public ExpensePersistenceAdapter(
-            SpringDataExpenseRepository repository
+            SpringDataExpenseRepository repository,
+            EntityManager entityManager
     ) {
         this.repository = repository;
+        this.entityManager = entityManager;
     }
 
     @Override
     public Expense save(Expense expense) {
-        ExpenseEntity entity = repository.findById(expense.id().value())
-                .map(existing -> {
-                    existing.update(
-                            expense.description(),
-                            expense.amount().amount(),
-                            expense.paidBy().value()
-                    );
+        return repository.findById(expense.id().value())
+                .map(existing -> update(existing, expense))
+                .orElseGet(() -> create(expense));
+    }
 
-                    List<ExpenseSplitEntity> newSplits =
-                            expense.splits().stream()
-                                    .map(split -> new ExpenseSplitEntity(
-                                            split.userId().value(),
-                                            split.amount().amount()
-                                    ))
-                                    .toList();
+    private Expense create(Expense expense) {
+        if (expense.version() != 0L) {
+            throw new ExpenseVersionConflictException();
+        }
 
-                    existing.replaceSplits(newSplits);
+        ExpenseEntity entity = toEntity(expense);
 
-                    return existing;
-                })
-                .orElseGet(() -> toEntity(expense));
-
-        ExpenseEntity savedEntity = repository.save(entity);
+        ExpenseEntity savedEntity = repository.saveAndFlush(entity);
 
         return toDomain(savedEntity);
     }
 
+    private Expense update(
+            ExpenseEntity existing,
+            Expense expense
+    ) {
+        long currentVersion = existing.getVersion();
+
+        if (currentVersion != expense.version()) {
+            throw new ExpenseVersionConflictException();
+        }
+
+        existing.update(
+                expense.description(),
+                expense.amount().amount(),
+                expense.paidBy().value()
+        );
+
+        List<ExpenseSplitEntity> newSplits =
+                expense.splits().stream()
+                        .map(split -> new ExpenseSplitEntity(
+                                split.userId().value(),
+                                split.amount().amount()
+                        ))
+                        .toList();
+
+        existing.replaceSplits(newSplits);
+
+        entityManager.flush();
+
+        if (existing.getVersion() == currentVersion) {
+            entityManager.lock(
+                    existing,
+                    LockModeType.PESSIMISTIC_FORCE_INCREMENT
+            );
+        }
+
+        return toDomain(existing);
+    }
+
     @Override
+    @Transactional(readOnly = true)
     public List<Expense> findAllByGroupId(GroupId groupId) {
-        return repository.findAllByGroupIdOrderByCreatedAtDesc(groupId.value())
+        return repository.findAllByGroupIdOrderByCreatedAtDesc(
+                        groupId.value()
+                )
                 .stream()
                 .map(this::toDomain)
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Expense> findById(ExpenseId expenseId) {
         return repository.findById(expenseId.value())
                 .map(this::toDomain);
@@ -108,7 +146,8 @@ public class ExpensePersistenceAdapter implements ExpenseRepository {
                                 new Money(split.getAmount())
                         ))
                         .toList(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getVersion()
         );
     }
 }

@@ -2,15 +2,16 @@ package pl.sylwestergladki.split_payment_api.expenses.application;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.sylwestergladki.split_payment_api.expenses.domain.exception.ExpenseVersionConflictException;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
-import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 import pl.sylwestergladki.split_payment_api.expenses.domain.repository.ExpenseRepository;
 import pl.sylwestergladki.split_payment_api.groups.domain.Group;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.groups.domain.exception.GroupNotFoundException;
 import pl.sylwestergladki.split_payment_api.groups.domain.repository.GroupRepository;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
+import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -37,6 +38,7 @@ public class UpdateExpenseUseCase {
             Money amount,
             UserId paidBy,
             List<UserId> participants,
+            long expectedVersion,
             UserId requestedBy
     ) {
         Group group = groupRepository.findByIdForUpdate(groupId)
@@ -51,6 +53,10 @@ public class UpdateExpenseUseCase {
                 .orElseThrow(() ->
                         new NoSuchElementException("Expense not found")
                 );
+
+        if (expense.version() != expectedVersion) {
+            throw new ExpenseVersionConflictException();
+        }
 
         if (!group.hasMember(paidBy)) {
             throw new IllegalArgumentException(

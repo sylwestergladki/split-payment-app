@@ -10,8 +10,10 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import pl.sylwestergladki.split_payment_api.expenses.domain.exception.ExpenseVersionConflictException;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.Expense;
 import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseId;
+import pl.sylwestergladki.split_payment_api.expenses.domain.model.ExpenseSplit;
 import pl.sylwestergladki.split_payment_api.groups.domain.GroupId;
 import pl.sylwestergladki.split_payment_api.identity.domain.UserId;
 import pl.sylwestergladki.split_payment_api.shared.domain.model.Money;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Testcontainers
@@ -346,4 +349,177 @@ class ExpensePersistenceAdapterIT {
                 creatorId.value()
         );
     }
+
+    @Test
+    void shouldSaveExpenseWithInitialVersion() {
+        Expense saved = createSavedExpense();
+
+        assertThat(saved.version()).isZero();
+        assertThat(findExpense(saved.id()).version()).isZero();
+        assertThat(readVersion(saved.id())).isZero();
+    }
+
+    @Test
+    void shouldIncrementVersionWhenUpdatingExpense() {
+        Expense saved = createSavedExpense();
+
+        Expense updated = adapter.save(changeAmount(saved, "150.00"));
+
+        assertThat(updated.version()).isEqualTo(saved.version() + 1);
+        assertThat(findExpense(saved.id()).version()).isEqualTo(updated.version());
+        assertThat(readVersion(saved.id())).isEqualTo(updated.version());
+        assertThat(findExpense(saved.id()).amount()).isEqualTo(Money.of("150.00"));
+    }
+
+    @Test
+    void shouldIncrementVersionOnEveryUpdate() {
+        Expense saved = createSavedExpense();
+
+        Expense first = adapter.save(changeAmount(saved, "150.00"));
+        Expense second = adapter.save(changeAmount(first, "200.00"));
+
+        assertThat(first.version()).isEqualTo(1L);
+        assertThat(second.version()).isEqualTo(2L);
+        assertThat(readVersion(saved.id())).isEqualTo(2L);
+        assertThat(findExpense(saved.id()).amount()).isEqualTo(Money.of("200.00"));
+    }
+
+    @Test
+    void shouldRejectStaleExpenseVersion() {
+        Expense saved = createSavedExpense();
+        Expense firstSnapshot = findExpense(saved.id());
+        Expense secondSnapshot = findExpense(saved.id());
+
+        adapter.save(changeAmount(firstSnapshot, "150.00"));
+
+        assertThatThrownBy(() -> adapter.save(changeAmount(secondSnapshot, "200.00")))
+                .isInstanceOf(ExpenseVersionConflictException.class);
+    }
+
+    @Test
+    void shouldIncrementVersionWhenOnlyParticipantsChange() {
+        Expense saved = createSavedExpense();
+        UserId newParticipant = new UserId(UUID.randomUUID());
+        insertUser(newParticipant);
+
+        Expense updated = adapter.save(saved.update(
+                saved.description(),
+                saved.amount(),
+                saved.paidBy(),
+                List.of(saved.paidBy(), newParticipant)
+        ));
+
+        Expense persisted = findExpense(saved.id());
+
+        assertThat(updated.version()).isEqualTo(saved.version() + 1);
+        assertThat(persisted.version()).isEqualTo(updated.version());
+        assertThat(readVersion(saved.id())).isEqualTo(updated.version());
+        assertThat(persisted.description()).isEqualTo(saved.description());
+        assertThat(persisted.amount()).isEqualTo(saved.amount());
+        assertThat(persisted.paidBy()).isEqualTo(saved.paidBy());
+        assertThat(persisted.splits())
+                .extracting(ExpenseSplit::userId)
+                .containsExactlyInAnyOrder(saved.paidBy(), newParticipant);
+        assertThat(persisted.splits())
+                .extracting(ExpenseSplit::amount)
+                .containsOnly(Money.of("50.00"));
+        assertThat(countSplits(saved.id())).isEqualTo(2);
+    }
+
+    @Test
+    void shouldPreservePersistedDataAfterVersionConflict() {
+        Expense saved = createSavedExpense();
+        Expense stale = findExpense(saved.id());
+
+        Expense accepted = adapter.save(saved.update(
+                "Accepted update",
+                Money.of("150.00"),
+                saved.paidBy(),
+                List.of(saved.paidBy())
+        ));
+
+        Expense rejected = stale.update(
+                "Rejected update",
+                Money.of("200.00"),
+                stale.paidBy(),
+                stale.splits().stream().map(ExpenseSplit::userId).toList()
+        );
+
+        assertThatThrownBy(() -> adapter.save(rejected))
+                .isInstanceOf(ExpenseVersionConflictException.class);
+
+        Expense persisted = findExpense(saved.id());
+
+        assertThat(persisted.version()).isEqualTo(accepted.version());
+        assertThat(persisted.description()).isEqualTo(accepted.description());
+        assertThat(persisted.amount()).isEqualTo(accepted.amount());
+        assertThat(persisted.paidBy()).isEqualTo(accepted.paidBy());
+        assertThat(persisted.splits()).containsExactlyElementsOf(accepted.splits());
+        assertThat(readVersion(saved.id())).isEqualTo(accepted.version());
+        assertThat(countExpenses(saved.id())).isEqualTo(1);
+        assertThat(countSplits(saved.id())).isEqualTo(1);
+        assertThat(sumSplits(saved.id())).isEqualByComparingTo("150.00");
+    }
+
+    @Test
+    void shouldIncrementVersionWhenExpenseRemainsUnchanged() {
+        Expense saved = createSavedExpense();
+
+        Expense updated = adapter.save(saved.update(
+                saved.description(),
+                saved.amount(),
+                saved.paidBy(),
+                saved.splits().stream().map(ExpenseSplit::userId).toList()
+        ));
+
+        Expense persisted = findExpense(saved.id());
+
+        assertThat(updated.version()).isEqualTo(saved.version() + 1);
+        assertThat(persisted.version()).isEqualTo(updated.version());
+        assertThat(readVersion(saved.id())).isEqualTo(updated.version());
+        assertThat(persisted.description()).isEqualTo(saved.description());
+        assertThat(persisted.amount()).isEqualTo(saved.amount());
+        assertThat(persisted.paidBy()).isEqualTo(saved.paidBy());
+        assertThat(persisted.splits()).containsExactlyInAnyOrderElementsOf(saved.splits());
+    }
+
+    private Expense createSavedExpense() {
+        UserId payer = new UserId(UUID.randomUUID());
+        UserId participant = new UserId(UUID.randomUUID());
+        GroupId groupId = new GroupId(UUID.randomUUID());
+
+        insertUser(payer);
+        insertUser(participant);
+        insertGroup(groupId, payer);
+
+        return adapter.save(Expense.create(
+                groupId,
+                "Dinner",
+                Money.of("100.00"),
+                payer,
+                List.of(payer, participant)
+        ));
+    }
+
+    private Expense changeAmount(Expense expense, String amount) {
+        return expense.update(
+                expense.description(),
+                Money.of(amount),
+                expense.paidBy(),
+                expense.splits().stream().map(ExpenseSplit::userId).toList()
+        );
+    }
+
+    private Expense findExpense(ExpenseId expenseId) {
+        return adapter.findById(expenseId).orElseThrow();
+    }
+
+    private Long readVersion(ExpenseId expenseId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT version FROM expenses WHERE id = ?",
+                Long.class,
+                expenseId.value()
+        );
+    }
+
 }

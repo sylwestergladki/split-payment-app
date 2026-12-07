@@ -12,7 +12,8 @@ public record ExpenseResponse(
         BigDecimal amount,
         UUID paidBy,
         List<ExpenseSplitResponse> splits,
-        Instant createdAt
+        Instant createdAt,
+        long version
 ) {
 
     public record ExpenseSplitResponse(

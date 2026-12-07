@@ -100,6 +100,7 @@ public class ExpenseController {
                 request.participants().stream()
                         .map(UserId::new)
                         .toList(),
+                request.version(),
                 requestedBy
         );
 
@@ -135,7 +136,8 @@ public class ExpenseController {
                                 split.amount().amount()
                         ))
                         .toList(),
-                expense.createdAt()
+                expense.createdAt(),
+                expense.version()
         );
     }
 }

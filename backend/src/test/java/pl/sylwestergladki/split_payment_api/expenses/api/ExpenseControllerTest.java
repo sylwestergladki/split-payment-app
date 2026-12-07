@@ -426,7 +426,9 @@ class ExpenseControllerTest {
                 Money.of("150.00"),
                 payer,
                 List.of(payer, participant),
+                0L,
                 requester
+
         )).thenReturn(updatedExpense);
 
         String requestBody = """
@@ -434,7 +436,8 @@ class ExpenseControllerTest {
                   "description": "Updated dinner",
                   "amount": 150.00,
                   "paidBy": "%s",
-                  "participants": ["%s", "%s"]
+                  "participants": ["%s", "%s"],
+                  "version": 0
                 }
                 """.formatted(
                 payer.value(),
@@ -475,6 +478,7 @@ class ExpenseControllerTest {
                 Money.of("150.00"),
                 payer,
                 List.of(payer, participant),
+                0L,
                 requester
         );
     }
@@ -632,6 +636,7 @@ class ExpenseControllerTest {
                 Money.of("150.00"),
                 payer,
                 List.of(payer),
+                0L,
                 requester
         )).thenThrow(new GroupNotFoundException());
 
@@ -644,7 +649,8 @@ class ExpenseControllerTest {
                                   "description": "Updated dinner",
                                   "amount": 150.00,
                                   "paidBy": "%s",
-                                  "participants": ["%s"]
+                                  "participants": ["%s"],
+                                  "version": 0
                                 }
                                 """.formatted(
                                 payer.value(),

@@ -18,6 +18,10 @@ public class ExpenseEntity {
     @Id
     private UUID id;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(name = "group_id", nullable = false)
     private UUID groupId;
 
@@ -41,7 +45,6 @@ public class ExpenseEntity {
     private List<ExpenseSplitEntity> splits = new ArrayList<>();
 
     protected ExpenseEntity() {
-        // Required by JPA
     }
 
     public ExpenseEntity(
@@ -107,6 +110,10 @@ public class ExpenseEntity {
         return id;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public UUID getGroupId() {
         return groupId;
     }
@@ -130,5 +137,4 @@ public class ExpenseEntity {
     public List<ExpenseSplitEntity> getSplits() {
         return splits;
     }
-
 }
