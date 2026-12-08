@@ -152,6 +152,12 @@
   "confirmSettlement": "Potwierdzasz przekazanie {{amount}} użytkownikowi {{recipient}}?",
   "settlementSuccess": "Rozliczenie zostało zapisane.",
   "loadError": "Nie udało się pobrać sald grupy.",
-  "settlementError": "Nie udało się potwierdzić operacji. Sprawdź historię spłat przed ponowną próbą."
+  "settlementError": "Nie udało się potwierdzić operacji. Sprawdź historię spłat przed ponowną próbą.",
+  "pendingSettlement": "Niepotwierdzone rozliczenie: {{amount}} dla {{recipient}}.",
+  "retrySettlement": "Ponów rozliczenie",
+  "settlementNotAllowed": "Rozliczenie nie jest już możliwe. Sprawdź aktualne salda.",
+  "idempotencyConflict": "Wykryto konflikt klucza rozliczenia. Nie ponawiaj operacji. Sprawdź historię rozliczeń.",
+  "settlementUnavailable": "Serwer jest chwilowo niedostępny. Spróbuj ponownie.",
+  "settlementUnconfirmed": "Nie udało się potwierdzić rozliczenia. Możesz bezpiecznie ponowić operację."
   }
 }

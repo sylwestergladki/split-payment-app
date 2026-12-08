@@ -1,13 +1,27 @@
 
 import { keycloak } from "@/auth/keycloak";
 
+export interface ApiProblemDetail {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+}
+
 export class ApiError extends Error {
   public readonly status: number;
+  public readonly problem?: ApiProblemDetail;
 
-  constructor(status: number, message: string) {
+  constructor(
+    status: number,
+    message: string,
+    problem?: ApiProblemDetail
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.problem = problem;
   }
 }
 
@@ -39,9 +53,26 @@ export async function apiClient<T>(
   });
 
   if (!response.ok) {
+    let problem: ApiProblemDetail | undefined;
+
+    try {
+      const contentType = response.headers.get("Content-Type");
+
+      if (contentType?.includes("json")) {
+        const data = await response.json();
+
+        if (data && typeof data === "object" && !Array.isArray(data)) {
+          problem = data as ApiProblemDetail;
+        }
+      }
+    } catch {
+      problem = undefined;
+    }
+
     throw new ApiError(
       response.status,
-      `Błąd API: ${response.status}`
+      `Błąd API: ${response.status}`,
+      problem
     );
   }
 

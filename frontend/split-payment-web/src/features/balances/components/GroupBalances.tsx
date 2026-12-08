@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { ApiError } from "@/api/apiClient";
 import type { Group } from "@/features/groups/api/groupsApi";
 import {
   getGroupBalances,
@@ -31,7 +32,16 @@ interface GroupBalancesProps {
   refreshKey: number;
 }
 
-export function GroupBalances({
+interface PendingSettlement extends SettlementSuggestion {
+  groupId: string;
+  idempotencyKey: string;
+}
+
+export function GroupBalances(props: GroupBalancesProps) {
+  return <GroupBalancesContent key={props.group.id} {...props} />;
+}
+
+function GroupBalancesContent({
   group,
   refreshKey,
 }: GroupBalancesProps) {
@@ -53,6 +63,10 @@ export function GroupBalances({
   const [settlingKey, setSettlingKey] =
     useState<string | null>(null);
 
+  const [pendingSettlement, setPendingSettlement] =
+    useState<PendingSettlement | null>(null);
+  const [settlementError, setSettlementError] = useState<string | null>(null);
+  const pendingRef = useRef<PendingSettlement | null>(null);
   const requestIdRef = useRef(0);
   const settlingRef = useRef(false);
 
@@ -77,12 +91,6 @@ export function GroupBalances({
     async (initial = false) => {
       const requestId = ++requestIdRef.current;
 
-      console.log("GET BALANCES:", {
-        groupId: group.id,
-        refreshKey,
-        requestId,
-      });
-
       if (initial) {
         setLoading(true);
       } else {
@@ -97,8 +105,6 @@ export function GroupBalances({
           getGroupSettlementSuggestions(group.id),
           getCurrentUser(),
         ]);
-
-        console.log("BALANCES RESPONSE:", balanceData);
 
         if (requestId !== requestIdRef.current) {
           return;
@@ -144,57 +150,65 @@ export function GroupBalances({
 
   const myBalanceCents = Math.round(myBalance * 100);
 
-  async function handleSettle(
-    suggestion: SettlementSuggestion
-  ) {
-    if (
-      !currentUser ||
-      suggestion.fromUserId !== currentUser.id ||
-      settlingRef.current ||
-      loading ||
-      refreshing ||
-      error
-    ) {
-      return;
-    }
-
-    const amount = suggestion.amount;
-    const recipient = getUserName(suggestion.toUserId);
-
-    const confirmed = window.confirm(
-      t("balances.confirmSettlement", { amount: formatAmount(amount), recipient })
-    );
-
-    if (!confirmed) return;
+  async function submitSettlement(operation: PendingSettlement) {
+    if (settlingRef.current || currentUser?.id !== operation.fromUserId) return;
 
     settlingRef.current = true;
-
-    const key =
-      `${suggestion.fromUserId}-${suggestion.toUserId}`;
-
-    setSettlingKey(key);
-    setError(null);
+    setSettlingKey(`${operation.fromUserId}-${operation.toUserId}`);
+    setSettlementError(null);
     setSuccess(null);
 
     try {
       await recordSettlement(
-        group.id,
-        suggestion.toUserId,
-        amount
+        operation.groupId,
+        operation.toUserId,
+        operation.amount,
+        operation.idempotencyKey
       );
-
+      pendingRef.current = null;
+      setPendingSettlement(null);
       setSuccess("balances.settlementSuccess");
       await loadBalances();
     } catch (err) {
-      console.error("Błąd zapisywania rozliczenia:", err);
+      console.error("Settlement request failed:", err);
 
-      setError(
-        "balances.settlementError"
-      );
+      if (err instanceof ApiError && err.status === 409 &&
+          err.problem?.title === "Settlement not allowed") {
+        pendingRef.current = null;
+        setPendingSettlement(null);
+        setSettlementError("balances.settlementNotAllowed");
+        await loadBalances();
+      } else if (err instanceof ApiError && err.status === 409 &&
+          err.problem?.title === "Idempotency key conflict") {
+        setSettlementError("balances.idempotencyConflict");
+      } else if (err instanceof ApiError && err.status === 503) {
+        setSettlementError("balances.settlementUnavailable");
+      } else {
+        setSettlementError("balances.settlementUnconfirmed");
+      }
     } finally {
       settlingRef.current = false;
       setSettlingKey(null);
     }
+  }
+
+  async function handleSettle(suggestion: SettlementSuggestion) {
+    if (!currentUser || suggestion.fromUserId !== currentUser.id ||
+        settlingRef.current || pendingRef.current || loading || refreshing || error) return;
+
+    if (!window.confirm(t("balances.confirmSettlement", {
+      amount: formatAmount(suggestion.amount),
+      recipient: getUserName(suggestion.toUserId),
+    }))) return;
+
+    const operation: PendingSettlement = {
+      ...suggestion,
+      groupId: group.id,
+      idempotencyKey: crypto.randomUUID(),
+    };
+    pendingRef.current = operation;
+    setPendingSettlement(operation);
+    await submitSettlement(operation);
   }
 
   if (loading && !hasLoaded) {
@@ -241,6 +255,33 @@ export function GroupBalances({
         <p role="alert" className="text-sm text-red-400">
           {t(error)}
         </p>
+      )}
+
+      {settlementError && (
+        <p role="alert" className="text-sm text-amber-300">
+          {t(settlementError)}
+        </p>
+      )}
+
+      {pendingSettlement && (
+        <div className="space-y-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
+          <p className="text-sm text-amber-200">
+            {t("balances.pendingSettlement", {
+              amount: formatAmount(pendingSettlement.amount),
+              recipient: getUserName(pendingSettlement.toUserId),
+            })}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={settlingKey !== null || loading || refreshing ||
+              currentUser?.id !== pendingSettlement.fromUserId ||
+              settlementError === "balances.idempotencyConflict"}
+            onClick={() => void submitSettlement(pendingSettlement)}
+          >
+            {t(settlingKey !== null ? "balances.saving" : "balances.retrySettlement")}
+          </Button>
+        </div>
       )}
 
       {success && (
@@ -385,6 +426,7 @@ export function GroupBalances({
                         type="button"
                         disabled={
                           settlingKey !== null ||
+                          pendingSettlement !== null ||
                           refreshing ||
                           loading ||
                           error !== null

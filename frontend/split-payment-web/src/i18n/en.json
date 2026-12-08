@@ -152,6 +152,12 @@
   "confirmSettlement": "Do you confirm the payment of {{amount}} to {{recipient}}?",
   "settlementSuccess": "Settlement has been recorded.",
   "loadError": "Could not load group balances.",
-  "settlementError": "Could not confirm the settlement. Check your payment history before trying again."
+  "settlementError": "Could not confirm the settlement. Check your payment history before trying again.",
+  "pendingSettlement": "Unconfirmed settlement: {{amount}} to {{recipient}}.",
+  "retrySettlement": "Retry settlement",
+  "settlementNotAllowed": "The settlement is no longer allowed. Check the current balances.",
+  "idempotencyConflict": "A settlement key conflict was detected. Do not retry. Check the settlement history.",
+  "settlementUnavailable": "The server is temporarily unavailable. Please try again.",
+  "settlementUnconfirmed": "The settlement could not be confirmed. You can safely retry the operation."
   }
 }

@@ -20,6 +20,12 @@ export interface RecordSettlementRequest {
   amount: number;
 }
 
+export interface SettlementSuggestion {
+  fromUserId: string;
+  toUserId: string;
+  amount: number;
+}
+
 export async function getGroupBalances(
   groupId: string
 ): Promise<MemberBalance[]> {
@@ -39,12 +45,16 @@ export async function getGroupSettlements(
 export async function recordSettlement(
   groupId: string,
   toUserId: string,
-  amount: number
+  amount: number,
+  idempotencyKey: string
 ): Promise<Settlement> {
   return apiClient<Settlement>(
     `/groups/${groupId}/settlements`,
     {
       method: "POST",
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify({
         toUserId,
         amount,
@@ -53,16 +63,10 @@ export async function recordSettlement(
   );
 }
 
-export interface SettlementSuggestion {
-  fromUserId: string;
-  toUserId: string;
-  amount: number;
-}
-
 export async function getGroupSettlementSuggestions(
-  groupId: string,
+  groupId: string
 ): Promise<SettlementSuggestion[]> {
   return apiClient<SettlementSuggestion[]>(
-    `/groups/${groupId}/settlements/suggestions`,
+    `/groups/${groupId}/settlements/suggestions`
   );
 }
